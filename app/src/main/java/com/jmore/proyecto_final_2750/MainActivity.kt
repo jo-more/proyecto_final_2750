@@ -14,10 +14,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import com.jmore.proyecto_final_2750.presentation.common.AppScaffold
+import com.jmore.proyecto_final_2750.presentation.event.UiEventBus
 import com.jmore.proyecto_final_2750.presentation.navigation.AppNavigation
 import com.jmore.proyecto_final_2750.ui.theme.Proyecto_final_2750Theme
-
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var eventBus: UiEventBus
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

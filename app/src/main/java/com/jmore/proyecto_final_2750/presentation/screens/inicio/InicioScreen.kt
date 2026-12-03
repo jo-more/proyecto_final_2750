@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DarkMode
@@ -28,7 +27,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
@@ -36,10 +35,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.presentation.common.LoadingScreen
 import com.jmore.proyecto_final_2750.presentation.common.TiendaItem
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
@@ -57,74 +62,40 @@ import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 
 @Composable
 fun InicioScreen(
+    nombreUsuario: String,
     tiendas: List<Tienda>,
+    isLoading: Boolean = false,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
+    onRecargar: () -> Unit,
     onAbrirMapa: () -> Unit,
     onAbrirIa: () -> Unit,
     onDetalleTienda: (String) -> Unit
 ) {
-    val abiertasTotal = tiendas.count { it.estado == "Abierto ahora" }
-    val farmaciasAbiertas = tiendas.count { it.categoria == "Farmacia" && it.estado == "Abierto ahora" }
-    val minimarketsAbiertos = tiendas.count { it.categoria == "Minimarket" && it.estado == "Abierto ahora" }
-    val comidaAbierta = tiendas.count { it.categoria == "Comida" && it.estado == "Abierto ahora" }
+    if (isLoading && tiendas.isEmpty()) {
+        LoadingScreen()
+        return
+    }
+
+    var categoriaActiva by remember { mutableStateOf<String?>(null) }
+
+    val abiertasTotal = tiendas.count { it.esAbierto }
+    val farmaciasAbiertas = tiendas.count { it.categoriaNormalizada == "Farmacia" && it.esAbierto }
+    val minimarketsAbiertos = tiendas.count { it.categoriaNormalizada == "Minimarket" && it.esAbierto }
+    val comidaAbierta = tiendas.count { it.categoriaNormalizada == "Comida" && it.esAbierto }
+    val grifosAbiertos = tiendas.count { it.categoriaNormalizada == "Grifo" && it.esAbierto }
+
+    val listaVisible = remember(tiendas, categoriaActiva) {
+        if (categoriaActiva == null) tiendas
+        else tiendas.filter { it.categoriaNormalizada == categoriaActiva }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = AmarilloAlerta.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, AmarilloAlerta.copy(alpha = 0.4f)),
-                    modifier = Modifier.clickable { onToggleTheme() }
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "Cambiar tema",
-                            tint = AmarilloAlerta,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (isDarkMode) "Noche" else "Claro",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .background(VerdeAbierto, CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "MODO MADRUGADA 24/7",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = VerdeAbierto
-                    )
-                }
-            }
-        }
-
-
+        // 1. Cabecera limpia
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -132,63 +103,53 @@ fun InicioScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "¡Buenas noches, Josué!",
-                        fontSize = 21.sp,
+                        text = "¡Hola, ${nombreUsuario.substringBefore(" ").ifBlank { "Usuario" }}!",
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
                             tint = CoralPrimario,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "Miraflores, Lima — 02:15 AM",
+                            text = "Lima • Atención 24/7",
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = "Notificaciones",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                IconButton(onClick = onRecargar) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Actualizar",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
                 Surface(
                     shape = CircleShape,
-                    color = CoralPrimario,
+                    color = AmarilloAlerta.copy(alpha = 0.16f),
                     modifier = Modifier.size(38.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "JM",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = "Tema",
+                            tint = AmarilloAlerta,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
         }
 
-
+        // 2. Tarjeta principal en tiempo real (Mapa + IA)
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -222,7 +183,7 @@ fun InicioScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "$abiertasTotal locales abiertos a menos de 500m",
+                        text = "$abiertasTotal locales abiertos cerca de ti",
                         color = Color.White,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -231,7 +192,7 @@ fun InicioScreen(
                     Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
-                        text = "Farmacias con ventanilla nocturna y minimarkets con stock verificado hace minutos.",
+                        text = "Consulta stock en vivo, chatea con el local o abre tu ruta segura.",
                         color = Color(0xFF94A3B8),
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -239,55 +200,68 @@ fun InicioScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Button(
-                        onClick = onAbrirMapa,
-                        colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Explore,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Abrir Mapa en Vivo con Rutas Seguras",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Button(
+                            onClick = onAbrirMapa,
+                            colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(46.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Explore,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Abrir Mapa en Vivo",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        Button(
+                            onClick = onAbrirIa,
+                            colors = ButtonDefaults.buttonColors(containerColor = AmarilloAlerta),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.height(46.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = "Nocturna IA",
+                                tint = FondoNoche,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "IA",
+                                color = FondoNoche,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
                     }
                 }
             }
         }
 
-
+        // 3. Título CATEGORÍAS (sin "Ver catálogo") + Cuadrícula 2x2 interactiva
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "CATEGORÍAS DE MADRUGADA",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "Ver mapa >",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CoralPrimario,
-                    modifier = Modifier.clickable { onAbrirMapa() }
-                )
-            }
+            Text(
+                text = "CATEGORÍAS",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 0.6.sp
+            )
         }
-
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -297,21 +271,27 @@ fun InicioScreen(
                 ) {
                     CategoriaCard(
                         titulo = "Farmacias de Turno",
-                        subtitulo = "Urgencias, pañales y sueros",
+                        subtitulo = "Medicamentos, pañales y sueros",
                         badge = "$farmaciasAbiertas abiertas",
                         icono = Icons.Default.LocalPharmacy,
                         colorIcono = CoralPrimario,
+                        seleccionada = categoriaActiva == "Farmacia",
                         modifier = Modifier.weight(1f),
-                        onClick = onAbrirMapa
+                        onClick = {
+                            categoriaActiva = if (categoriaActiva == "Farmacia") null else "Farmacia"
+                        }
                     )
                     CategoriaCard(
                         titulo = "Minimarkets y Bebidas",
-                        subtitulo = "Hielo, snacks y cajero ATM",
+                        subtitulo = "Abarrotes, hielo, snacks y ATM",
                         badge = "$minimarketsAbiertos abiertos",
                         icono = Icons.Default.ShoppingCart,
                         colorIcono = AmarilloAlerta,
+                        seleccionada = categoriaActiva == "Minimarket",
                         modifier = Modifier.weight(1f),
-                        onClick = onAbrirMapa
+                        onClick = {
+                            categoriaActiva = if (categoriaActiva == "Minimarket") null else "Minimarket"
+                        }
                     )
                 }
 
@@ -321,111 +301,77 @@ fun InicioScreen(
                 ) {
                     CategoriaCard(
                         titulo = "Comida Caliente 24H",
-                        subtitulo = "Sánguches, hamburguesas, café",
+                        subtitulo = "Sánguches, hamburguesas y café",
                         badge = "$comidaAbierta abierto",
                         icono = Icons.Default.Restaurant,
                         colorIcono = CoralPrimario,
+                        seleccionada = categoriaActiva == "Comida",
                         modifier = Modifier.weight(1f),
-                        onClick = onAbrirMapa
+                        onClick = {
+                            categoriaActiva = if (categoriaActiva == "Comida") null else "Comida"
+                        }
                     )
                     CategoriaCard(
                         titulo = "Auxilio & Grifos",
-                        subtitulo = "Cerrajería, cables y gasolina",
-                        badge = "Guardia",
+                        subtitulo = "Combustible, cables y guardia",
+                        badge = if (grifosAbiertos > 0) "$grifosAbiertos activos" else "Guardia",
                         icono = Icons.Default.Build,
                         colorIcono = Color(0xFF38BDF8),
+                        seleccionada = categoriaActiva == "Grifo",
                         modifier = Modifier.weight(1f),
-                        onClick = onAbrirMapa
+                        onClick = {
+                            categoriaActiva = if (categoriaActiva == "Grifo") null else "Grifo"
+                        }
                     )
                 }
             }
         }
 
-
+        // 4. Lista de locales (filtrada si el usuario tocó una categoría)
         item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onAbrirIa() },
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = FondoNoche)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = AmarilloAlerta,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Nocturna IA",
-                                tint = FondoNoche,
-                                modifier = Modifier.size(26.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Nocturna IA",
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = AmarilloAlerta
-                            ) {
-                                Text(
-                                    text = "Búsqueda Inteligente",
-                                    color = FondoNoche,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "\"¿No sabes dónde venden lo que buscas? Pregúntale a nuestro Asistente IA\".",
-                            color = Color(0xFFCBD5E1),
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp
-                        )
-                    }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = AmarilloAlerta
+                Text(
+                    text = if (categoriaActiva != null)
+                        "LOCALES: ${categoriaActiva!!.uppercase()}"
+                    else
+                        "LOCALES VERIFICADOS",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    letterSpacing = 0.6.sp
+                )
+                if (categoriaActiva != null) {
+                    Text(
+                        text = "Ver todos",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = CoralPrimario,
+                        modifier = Modifier.clickable { categoriaActiva = null }
                     )
                 }
             }
         }
 
-
-        item {
-            Text(
-                text = "LOCALES VERIFICADOS CERCA DE TI",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        items(tiendas, key = { it.id }) { tienda ->
-            TiendaItem(
-                tienda = tienda,
-                onDetalleClick = { onDetalleTienda(tienda.id) }
-            )
+        if (listaVisible.isEmpty()) {
+            item {
+                Text(
+                    text = "No hay locales disponibles en esta categoría por el momento.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
+            }
+        } else {
+            items(listaVisible, key = { it.id }) { tienda ->
+                TiendaItem(
+                    tienda = tienda,
+                    onDetalleClick = { onDetalleTienda(tienda.id) }
+                )
+            }
         }
     }
 }
@@ -437,6 +383,7 @@ private fun CategoriaCard(
     badge: String,
     icono: ImageVector,
     colorIcono: Color,
+    seleccionada: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
@@ -444,8 +391,11 @@ private fun CategoriaCard(
         modifier = modifier.clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        border = BorderStroke(
+            width = if (seleccionada) 1.8.dp else 1.dp,
+            color = if (seleccionada) CoralPrimario else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (seleccionada) 4.dp else 2.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

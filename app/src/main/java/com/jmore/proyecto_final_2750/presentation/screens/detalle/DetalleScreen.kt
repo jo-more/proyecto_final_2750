@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,9 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Storefront
@@ -52,11 +53,11 @@ import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DetalleScreen(
     tienda: Tienda?,
-    onEditar: (String) -> Unit,
-    onEliminar: (String) -> Unit
+    onChatear: (String) -> Unit
 ) {
     val context = LocalContext.current
 
@@ -70,9 +71,11 @@ fun DetalleScreen(
         return
     }
 
-    val esAbierto = tienda.estado == "Abierto ahora"
-    val colorPunto = if (esAbierto) VerdeAbierto else AmarilloAlerta
-    val colorRojo = Color(0xFFB3261E)
+    val colorPunto = when {
+        tienda.esAbierto -> VerdeAbierto
+        tienda.esCerrado -> Color(0xFFB3261E)
+        else -> AmarilloAlerta
+    }
 
     Column(
         modifier = Modifier
@@ -81,18 +84,17 @@ fun DetalleScreen(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = CoralPrimario.copy(alpha = 0.14f),
-            modifier = Modifier.size(90.dp)
+            modifier = Modifier.size(86.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Default.Storefront,
                     contentDescription = null,
                     tint = CoralPrimario,
-                    modifier = Modifier.size(46.dp)
+                    modifier = Modifier.size(44.dp)
                 )
             }
         }
@@ -105,7 +107,7 @@ fun DetalleScreen(
                 color = CoralPrimario.copy(alpha = 0.15f)
             ) {
                 Text(
-                    text = tienda.categoria.uppercase(),
+                    text = tienda.categoriaNormalizada.uppercase(),
                     color = CoralPrimario,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -129,7 +131,7 @@ fun DetalleScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "RUC Verificado",
+                            text = if (tienda.ruc.isNotBlank()) "RUC ${tienda.ruc}" else "RUC Verificado",
                             color = Color(0xFF004D40),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -139,8 +141,7 @@ fun DetalleScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
+        Spacer(modifier = Modifier.height(10.dp))
 
         Text(
             text = tienda.nombre,
@@ -163,17 +164,18 @@ fun DetalleScreen(
             Text(
                 text = "${tienda.direccion} • ${tienda.distancia}",
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-
+        // Estado en vivo y modalidad de ventanilla
         Surface(
             shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, colorPunto.copy(alpha = 0.4f)),
+            border = BorderStroke(1.dp, colorPunto.copy(alpha = 0.45f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -191,14 +193,14 @@ fun DetalleScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = tienda.estado,
+                        text = tienda.estadoLabel,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 Text(
-                    text = if (tienda.atencionVentanilla) "Atención por ventanilla" else "Atención en local",
+                    text = tienda.modalidadVentanilla.ifBlank { "Atención por ventanilla" },
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = VerdeAbierto
@@ -206,9 +208,9 @@ fun DetalleScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-
+        // Horario y Teléfono
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -226,11 +228,7 @@ fun DetalleScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Horario",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("Horario", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = tienda.horario,
                         fontSize = 13.sp,
@@ -253,11 +251,7 @@ fun DetalleScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Teléfono",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text("Teléfono", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         text = tienda.telefono.ifEmpty { "No registrado" },
                         fontSize = 13.sp,
@@ -268,95 +262,197 @@ fun DetalleScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        // Métodos de pago en ventanilla
+        if (tienda.metodosPago.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = "MÉTODOS DE PAGO EN VENTANILLA",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        tienda.metodosPago.forEach { metodo ->
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.background,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+                                )
+                            ) {
+                                Text(
+                                    text = metodo,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+        // Catálogo rápido de madrugada (stock real de AWS)
+        if (tienda.productos.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
-                    text = "Información del local",
-                    fontSize = 15.sp,
+                    text = "CATÁLOGO RÁPIDO DE MADRUGADA",
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = tienda.descripcion.ifEmpty { "Sin descripción adicional." },
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 19.sp
+                    text = "• Stock en vivo",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = VerdeAbierto
                 )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                tienda.productos.forEach { prod ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = prod.nombre,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (prod.detalle.isNotBlank()) {
+                                    Text(
+                                        text = prod.detalle,
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(horizontalAlignment = Alignment.End) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (prod.stock > 0) VerdeFondoSuave else Color(0xFFFFDCDC)
+                                ) {
+                                    Text(
+                                        text = if (prod.stock > 0) "En Stock (${prod.stock} un.)" else "Agotado",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (prod.stock > 0) Color(0xFF00695C) else Color(0xFFB3261E),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "S/ ${String.format("%.2f", prod.precio)}",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (tienda.descripcion.isNotBlank()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Información del local",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = tienda.descripcion,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 19.sp
+                    )
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(18.dp))
 
-
+        // Botón principal: Google Maps (Ruta Segura)
         Button(
             onClick = {
-                val uri = Uri.parse("geo:0,0?q=${Uri.encode("${tienda.nombre}, ${tienda.direccion}")}")
-                val intent = Intent(Intent.ACTION_VIEW, uri)
-                context.startActivity(intent)
+                val uri = Uri.parse(
+                    "geo:${tienda.latitud},${tienda.longitud}?q=${Uri.encode("${tienda.nombre}, ${tienda.direccion}")}"
+                )
+                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
             },
             colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+        ) {
+            Icon(Icons.Default.Directions, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(text = "Cómo llegar (Ruta Segura)", fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Botón secundario: Chat directo con la tienda
+        OutlinedButton(
+            onClick = { onChatear(tienda.id) },
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.2.dp, CoralPrimario),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Directions,
+                imageVector = Icons.Default.ChatBubbleOutline,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                tint = CoralPrimario,
+                modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Abrir Ruta GPS", fontWeight = FontWeight.Bold)
+            Text(
+                text = "Chatear y Consultar Stock",
+                color = CoralPrimario,
+                fontWeight = FontWeight.Bold
+            )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            OutlinedButton(
-                onClick = { onEditar(tienda.id) },
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "Editar", fontWeight = FontWeight.Bold)
-            }
-
-            Button(
-                onClick = { onEliminar(tienda.id) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFDCDC)),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = colorRojo,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "Eliminar", color = colorRojo, fontWeight = FontWeight.Bold)
-            }
-        }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }

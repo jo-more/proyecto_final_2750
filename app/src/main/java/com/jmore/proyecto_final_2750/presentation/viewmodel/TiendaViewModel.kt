@@ -1,122 +1,175 @@
 package com.jmore.proyecto_final_2750.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.jmore.proyecto_final_2750.domain.model.Producto
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.domain.usecase.ActualizarTiendaUseCase
+import com.jmore.proyecto_final_2750.domain.usecase.CrearTiendaUseCase
+import com.jmore.proyecto_final_2750.domain.usecase.EliminarTiendaUseCase
+import com.jmore.proyecto_final_2750.domain.usecase.GetTiendasUseCase
+import com.jmore.proyecto_final_2750.presentation.event.UiEvent
+import com.jmore.proyecto_final_2750.presentation.event.UiEventBus
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.UUID
+import javax.inject.Inject
 
-class TiendaViewModel : ViewModel() {
+@HiltViewModel
+class TiendaViewModel @Inject constructor(
+    private val getTiendasUseCase: GetTiendasUseCase,
+    private val crearTiendaUseCase: CrearTiendaUseCase,
+    private val actualizarTiendaUseCase: ActualizarTiendaUseCase,
+    private val eliminarTiendaUseCase: EliminarTiendaUseCase,
+    private val eventBus: UiEventBus
+) : ViewModel() {
 
-    private val _tiendas = MutableStateFlow(
-        listOf(
-            Tienda(
-                id = "1",
-                nombre = "Inkafarma Express 24H",
-                categoria = "Farmacia",
-                direccion = "Av. Las Palmeras 1420 (Esq. Grau), Miraflores",
-                distancia = "350 m",
-                horario = "Abierto 24 horas",
-                telefono = "01-314-2020",
-                estado = "Abierto ahora",
-                atencionVentanilla = true,
-                rucVerificado = true,
-                descripcion = "Farmacia de turno con atención nocturna por ventanilla segura. Stock verificado de medicamentos de urgencia, sueros y pañales."
-            ),
-            Tienda(
-                id = "2",
-                nombre = "Minimarket El Sol 24 Horas",
-                categoria = "Minimarket",
-                direccion = "Av. José Larco 850, Miraflores",
-                distancia = "500 m",
-                horario = "Abierto 24 horas",
-                telefono = "987-654-321",
-                estado = "Abierto ahora",
-                atencionVentanilla = true,
-                rucVerificado = true,
-                descripcion = "Snacks, bebidas, hielo, café americano caliente, cargadores Tipo C y cajero ATM operativo toda la madrugada."
-            ),
-            Tienda(
-                id = "3",
-                nombre = "Sanguchería Central 24H",
-                categoria = "Comida",
-                direccion = "Calle Berlín 412, Miraflores",
-                distancia = "720 m",
-                horario = "Abierto 24 horas",
-                telefono = "912-345-678",
-                estado = "Abierto ahora",
-                atencionVentanilla = false,
-                rucVerificado = true,
-                descripcion = "Sánguches calientes, hamburguesas artesanales, café pasado y bebidas calientes para llevar o consumo en barra."
-            ),
-            Tienda(
-                id = "4",
-                nombre = "Grifo Primax & Auxilio",
-                categoria = "Grifo",
-                direccion = "Av. Benavides 1950, Miraflores",
-                distancia = "1.1 km",
-                horario = "Abierto 24 horas",
-                telefono = "01-445-8890",
-                estado = "Cierra pronto",
-                atencionVentanilla = true,
-                rucVerificado = true,
-                descripcion = "Combustible 24/7, tienda Listo, inflado de llantas, cables de batería y artículos básicos de emergencia."
-            ),
-            Tienda(
-                id = "5",
-                nombre = "Farmacia San Lucas",
-                categoria = "Farmacia",
-                direccion = "Av. Pardo 620, Miraflores",
-                distancia = "1.3 km",
-                horario = "Abierto 24 horas",
-                telefono = "01-241-9900",
-                estado = "Abierto ahora",
-                atencionVentanilla = true,
-                rucVerificado = true,
-                descripcion = "Botica independiente con RUC verificado, atención rápida por ventanilla y consulta de stock por teléfono."
-            )
-        )
-    )
+    private val _tiendas = MutableStateFlow<List<Tienda>>(emptyList())
     val tiendas: StateFlow<List<Tienda>> = _tiendas.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _tiendaPartnerId = MutableStateFlow<String?>(null)
+    val tiendaPartnerId: StateFlow<String?> = _tiendaPartnerId.asStateFlow()
+
+    init {
+        cargarTiendas()
+    }
+
+    fun cargarTiendas() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            getTiendasUseCase()
+                .onSuccess { listaRemota ->
+                    _tiendas.value = listaRemota
+                    if (_tiendaPartnerId.value == null) {
+                        _tiendaPartnerId.value = listaRemota
+                            .find { it.id == "tienda-02" }?.id
+                            ?: listaRemota.firstOrNull()?.id
+                    }
+                }
+                .onFailure { error ->
+                    eventBus.sendEvent(
+                        UiEvent.MostrarMensaje(error.message ?: "Error al cargar tiendas desde AWS")
+                    )
+                }
+            _isLoading.value = false
+        }
+    }
 
     fun obtenerPorId(id: String?): Tienda? {
         return _tiendas.value.find { it.id == id }
     }
 
-    fun agregarTienda(
-        nombre: String,
-        categoria: String,
-        direccion: String,
-        horario: String,
-        telefono: String,
-        estado: String,
-        descripcion: String
-    ) {
-        val nueva = Tienda(
-            id = UUID.randomUUID().toString().take(8),
-            nombre = nombre.trim(),
-            categoria = categoria,
-            direccion = direccion.trim(),
-            distancia = "400 m",
-            horario = horario.trim().ifEmpty { "Abierto 24 horas" },
-            telefono = telefono.trim(),
-            estado = estado,
-            atencionVentanilla = true,
-            rucVerificado = true,
-            descripcion = descripcion.trim()
-        )
-        _tiendas.update { listOf(nueva) + it }
+    fun iniciarSesionPartner(rucOCorreo: String) {
+        val limpio = rucOCorreo.trim()
+        val encontrada = _tiendas.value.find {
+            it.ruc.equals(limpio, ignoreCase = true) ||
+                    it.nombre.contains(limpio, ignoreCase = true)
+        } ?: _tiendas.value.find { it.id == "tienda-02" }
+        ?: _tiendas.value.firstOrNull()
+
+        _tiendaPartnerId.value = encontrada?.id
     }
 
-    fun actualizarTienda(tiendaActualizada: Tienda) {
-        _tiendas.update { lista ->
-            lista.map { if (it.id == tiendaActualizada.id) tiendaActualizada else it }
+    fun registrarNegocioPartner(
+        nuevaTienda: Tienda,
+        onRegistrado: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            crearTiendaUseCase(nuevaTienda)
+                .onSuccess { guardada ->
+                    _tiendas.update { listOf(guardada) + it }
+                    _tiendaPartnerId.value = guardada.id
+                    eventBus.sendEvent(UiEvent.MostrarMensaje("Negocio verificado y publicado en AWS"))
+                    onRegistrado()
+                }
+                .onFailure { error ->
+                    eventBus.sendEvent(
+                        UiEvent.MostrarMensaje(error.message ?: "Error al registrar negocio")
+                    )
+                }
+            _isLoading.value = false
         }
     }
 
-    fun eliminarTienda(id: String) {
-        _tiendas.update { lista -> lista.filterNot { it.id == id } }
+    fun actualizarTienda(tiendaActualizada: Tienda) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            actualizarTiendaUseCase(tiendaActualizada)
+                .onSuccess { guardada ->
+                    _tiendas.update { lista ->
+                        lista.map { if (it.id == guardada.id) guardada else it }
+                    }
+                    eventBus.sendEvent(UiEvent.MostrarMensaje("Cambios guardados en vivo"))
+                }
+                .onFailure { error ->
+                    eventBus.sendEvent(
+                        UiEvent.MostrarMensaje(error.message ?: "Error al actualizar local")
+                    )
+                }
+            _isLoading.value = false
+        }
+    }
+
+    fun cambiarEstadoRapido(tiendaId: String, nuevoEstado: String) {
+        val actual = obtenerPorId(tiendaId) ?: return
+        actualizarTienda(
+            actual.copy(
+                estado = nuevoEstado,
+                ultimaConfirmacion = "Actualizado recién"
+            )
+        )
+    }
+
+    fun guardarProducto(tiendaId: String, producto: Producto) {
+        val actual = obtenerPorId(tiendaId) ?: return
+        val productoConId = if (producto.id.isBlank()) {
+            producto.copy(id = "prod-${UUID.randomUUID().toString().take(6)}")
+        } else {
+            producto
+        }
+
+        val existe = actual.productos.any { it.id == productoConId.id }
+        val listaActualizada = if (existe) {
+            actual.productos.map { if (it.id == productoConId.id) productoConId else it }
+        } else {
+            listOf(productoConId) + actual.productos
+        }
+
+        actualizarTienda(actual.copy(productos = listaActualizada))
+    }
+
+    fun eliminarProducto(tiendaId: String, productoId: String) {
+        val actual = obtenerPorId(tiendaId) ?: return
+        val listaActualizada = actual.productos.filterNot { it.id == productoId }
+        actualizarTienda(actual.copy(productos = listaActualizada))
+    }
+
+    fun eliminarTienda(id: String, onEliminado: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            eliminarTiendaUseCase(id)
+                .onSuccess {
+                    _tiendas.update { lista -> lista.filterNot { it.id == id } }
+                    if (_tiendaPartnerId.value == id) {
+                        _tiendaPartnerId.value = _tiendas.value.firstOrNull()?.id
+                    }
+                    eventBus.sendEvent(UiEvent.MostrarMensaje("Negocio dado de baja en AWS"))
+                    onEliminado()
+                }
+                .onFailure { error ->
+                    eventBus.sendEvent(
+                        UiEvent.MostrarMensaje(error.message ?: "Error al eliminar local")
+                    )
+                }
+            _isLoading.value = false
+        }
     }
 }

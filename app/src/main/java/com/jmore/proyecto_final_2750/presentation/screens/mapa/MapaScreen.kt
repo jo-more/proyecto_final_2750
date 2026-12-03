@@ -77,12 +77,15 @@ fun MapaScreen(
 
     val tiendasFiltradas = remember(tiendas, categoriaSeleccionada, query) {
         tiendas.filter { tienda ->
-            val coincideCat = categoriaSeleccionada == "Todos" || tienda.categoria == categoriaSeleccionada
+            val coincideCat = categoriaSeleccionada == "Todos" ||
+                    tienda.categoriaNormalizada == categoriaSeleccionada
             val q = query.trim().lowercase()
+            val productosTexto = tienda.productos.joinToString(" ") { "${it.nombre} ${it.detalle}" }.lowercase()
             val coincideTexto = q.isEmpty() ||
                     tienda.nombre.lowercase().contains(q) ||
                     tienda.categoria.lowercase().contains(q) ||
-                    tienda.descripcion.lowercase().contains(q)
+                    tienda.descripcion.lowercase().contains(q) ||
+                    productosTexto.contains(q)
             coincideCat && coincideTexto
         }
     }
@@ -96,7 +99,6 @@ fun MapaScreen(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -146,7 +148,6 @@ fun MapaScreen(
             }
         }
 
-
         item {
             OutlinedTextField(
                 value = query,
@@ -174,7 +175,6 @@ fun MapaScreen(
             )
         }
 
-
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categorias) { cat ->
@@ -197,7 +197,6 @@ fun MapaScreen(
             }
         }
 
-
         item {
             val mapaBg = if (isDarkMode) Color(0xFF162032) else Color(0xFFEAF0F6)
             val calleColor = if (isDarkMode) Color(0xFF23324A) else Color.White
@@ -211,7 +210,6 @@ fun MapaScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val w = size.width
                         val h = size.height
@@ -220,7 +218,6 @@ fun MapaScreen(
                         drawLine(calleColor, Offset(w * 0.32f, 0f), Offset(w * 0.32f, h), strokeWidth = 16f)
                         drawLine(calleColor, Offset(w * 0.70f, 0f), Offset(w * 0.70f, h), strokeWidth = 14f)
                     }
-
 
                     Surface(
                         shape = CircleShape,
@@ -240,7 +237,7 @@ fun MapaScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${tiendasFiltradas.size} locales abiertos",
+                                text = "${tiendasFiltradas.size} locales encontrados",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -248,7 +245,6 @@ fun MapaScreen(
                         }
                     }
 
-                    // Pines interactivos para las tiendas filtradas (hasta 5 visibles en el mapa)
                     val posiciones = listOf(
                         Pair(45.dp, 68.dp),
                         Pair(165.dp, 54.dp),
@@ -297,7 +293,6 @@ fun MapaScreen(
                 }
             }
         }
-
 
         item {
             Card(
@@ -348,7 +343,6 @@ fun MapaScreen(
             }
         }
 
-
         if (tiendaDestacada != null) {
             item {
                 Text(
@@ -398,13 +392,13 @@ fun MapaScreen(
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = VerdeFondoSuave
+                                    color = if (tiendaDestacada.esAbierto) VerdeFondoSuave else AmarilloAlerta.copy(alpha = 0.25f)
                                 ) {
                                     Text(
-                                        text = "• ${tiendaDestacada.estado}",
+                                        text = "• ${tiendaDestacada.estadoLabel}",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF00695C),
+                                        color = if (tiendaDestacada.esAbierto) Color(0xFF00695C) else Color(0xFF7A4F01),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }

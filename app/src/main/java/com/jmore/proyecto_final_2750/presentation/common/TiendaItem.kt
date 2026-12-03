@@ -52,7 +52,7 @@ fun TiendaItem(
     tienda: Tienda,
     onDetalleClick: () -> Unit
 ) {
-    val iconoCategoria: ImageVector = when (tienda.categoria) {
+    val iconoCategoria: ImageVector = when (tienda.categoriaNormalizada) {
         "Farmacia" -> Icons.Default.LocalPharmacy
         "Minimarket" -> Icons.Default.ShoppingCart
         "Comida" -> Icons.Default.Fastfood
@@ -60,10 +60,21 @@ fun TiendaItem(
         else -> Icons.Default.Storefront
     }
 
-    val esAbierto = tienda.estado == "Abierto ahora"
-    val colorEstadoTexto = if (esAbierto) Color(0xFF004D40) else Color(0xFF7A4F01)
-    val colorEstadoFondo = if (esAbierto) VerdeFondoSuave else AmarilloAlerta.copy(alpha = 0.25f)
-    val colorPunto = if (esAbierto) VerdeAbierto else AmarilloAlerta
+    val colorEstadoTexto = when {
+        tienda.esAbierto -> Color(0xFF004D40)
+        tienda.esCerrado -> Color(0xFFB3261E)
+        else -> Color(0xFF7A4F01)
+    }
+    val colorEstadoFondo = when {
+        tienda.esAbierto -> VerdeFondoSuave
+        tienda.esCerrado -> Color(0xFFFFDCDC)
+        else -> AmarilloAlerta.copy(alpha = 0.25f)
+    }
+    val colorPunto = when {
+        tienda.esAbierto -> VerdeAbierto
+        tienda.esCerrado -> Color(0xFFB3261E)
+        else -> AmarilloAlerta
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -84,7 +95,7 @@ fun TiendaItem(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = iconoCategoria,
-                            contentDescription = tienda.categoria,
+                            contentDescription = tienda.categoriaNormalizada,
                             tint = CoralPrimario,
                             modifier = Modifier.size(28.dp)
                         )
@@ -100,7 +111,7 @@ fun TiendaItem(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = tienda.categoria.uppercase(),
+                            text = tienda.categoriaNormalizada.uppercase(),
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             color = CoralPrimario
@@ -174,7 +185,7 @@ fun TiendaItem(
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
-                                text = tienda.estado,
+                                text = tienda.estadoLabel,
                                 color = colorEstadoTexto,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold

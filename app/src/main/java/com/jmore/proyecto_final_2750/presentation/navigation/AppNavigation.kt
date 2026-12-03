@@ -4,90 +4,95 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.jmore.proyecto_final_2750.presentation.screens.bienvenida.BienvenidaScreen
 import com.jmore.proyecto_final_2750.presentation.screens.chat.ChatTiendaScreen
 import com.jmore.proyecto_final_2750.presentation.screens.chat.MisChatsScreen
 import com.jmore.proyecto_final_2750.presentation.screens.detalle.DetalleScreen
-import com.jmore.proyecto_final_2750.presentation.screens.formulario.FormularioScreen
 import com.jmore.proyecto_final_2750.presentation.screens.ia.NocturnaIaScreen
 import com.jmore.proyecto_final_2750.presentation.screens.inicio.InicioScreen
 import com.jmore.proyecto_final_2750.presentation.screens.login.LoginScreen
 import com.jmore.proyecto_final_2750.presentation.screens.mapa.MapaScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerChatDetalleScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerChatsScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerDashboardScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerLoginScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerMiTiendaScreen
+import com.jmore.proyecto_final_2750.presentation.screens.partner.PartnerPerfilScreen
 import com.jmore.proyecto_final_2750.presentation.screens.perfil.PerfilScreen
+import com.jmore.proyecto_final_2750.presentation.viewmodel.AuthViewModel
+import com.jmore.proyecto_final_2750.presentation.viewmodel.ChatViewModel
 import com.jmore.proyecto_final_2750.presentation.viewmodel.TiendaViewModel
 
 @Composable
 fun AppNavigation(
     navController: NavHostController,
+    startDestination: String = RutasNav.BIENVENIDA,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
-    tiendaViewModel: TiendaViewModel = viewModel()
+    tiendaViewModel: TiendaViewModel = hiltViewModel(),
+    authViewModel: AuthViewModel = hiltViewModel(),
+    chatViewModel: ChatViewModel = hiltViewModel()
 ) {
     val tiendas by tiendaViewModel.tiendas.collectAsState()
+    val isLoadingTiendas by tiendaViewModel.isLoading.collectAsState()
+    val tiendaPartnerId by tiendaViewModel.tiendaPartnerId.collectAsState()
+
+    val usuarioActual by authViewModel.usuarioActual.collectAsState()
+    val isLoadingAuth by authViewModel.isLoading.collectAsState()
+    val errorAuth by authViewModel.errorAuth.collectAsState()
+
+    val conversaciones by chatViewModel.conversaciones.collectAsState()
+    val enviandoChat by chatViewModel.enviando.collectAsState()
+
+    val idPartnerEfectivo = usuarioActual?.tiendaId?.takeIf { it.isNotBlank() } ?: tiendaPartnerId
+    val tiendaPartner = tiendas.find { it.id == idPartnerEfectivo } ?: tiendas.firstOrNull()
 
     NavHost(
         navController = navController,
-        startDestination = RutasNav.BIENVENIDA,
+        startDestination = startDestination,
         modifier = Modifier
-    )
-
-    {
-        composable(BottomNavItem.MisChats.ruta) {
-            MisChatsScreen(
-                tiendas = tiendas,
-                onAbrirChat = { tiendaId ->
-                    navController.navigate(RutasNav.chatTienda(tiendaId))
-                }
-            )
-        }
-
-        composable(RutasNav.CHAT_TIENDA) { backStackEntry ->
-            val id = backStackEntry.arguments?.getString("id")
-            val tienda = tiendas.find { it.id == id }
-            ChatTiendaScreen(
-                tienda = tienda,
-                isDarkMode = isDarkMode,
-                onToggleTheme = onToggleTheme,
-                onBack = { navController.popBackStack() }
-            )
-        }
-
-        composable(BottomNavItem.Perfil.ruta) {
-            PerfilScreen(
-                isDarkMode = isDarkMode,
-                onToggleTheme = onToggleTheme,
-                onIrPanelPartner = { navController.navigate(BottomNavItem.Form.passId(null)) },
-                onCerrarSesion = {
-                    navController.navigate(RutasNav.BIENVENIDA) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
-            )
-        }
-
-
-
+    ) {
+        // ==================== FLUJO COMÚN ====================
         composable(RutasNav.BIENVENIDA) {
             BienvenidaScreen(
                 onClienteClick = { navController.navigate(RutasNav.LOGIN) },
-                onPartnerClick = { navController.navigate(BottomNavItem.Form.passId(null)) }
+                onPartnerClick = { navController.navigate(RutasNav.PARTNER_LOGIN) }
             )
         }
 
+        // ==================== ENTORNO CLIENTE ====================
         composable(RutasNav.LOGIN) {
             LoginScreen(
+                isLoading = isLoadingAuth,
+                errorMensaje = errorAuth,
                 isDarkMode = isDarkMode,
                 onToggleTheme = onToggleTheme,
                 onBack = { navController.popBackStack() },
-                onIngresar = {
-                    navController.navigate(RutasNav.INICIO) {
-                        popUpTo(RutasNav.BIENVENIDA) { inclusive = true }
+                onLimpiarError = { authViewModel.limpiarError() },
+                onLogin = { correo, clave ->
+                    authViewModel.iniciarSesion(correo, clave) { usuario ->
+                        val destino = if (usuario.rol == "PARTNER") RutasNav.PARTNER_INICIO else RutasNav.INICIO
+                        navController.navigate(destino) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                },
+                onRegistro = { nombre, correo, clave ->
+                    authViewModel.registrarCliente(nombre, correo, clave) {
+                        navController.navigate(RutasNav.INICIO) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                },
+                onInvitado = {
+                    authViewModel.continuarComoInvitado {
+                        navController.navigate(RutasNav.INICIO) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )
@@ -95,9 +100,12 @@ fun AppNavigation(
 
         composable(BottomNavItem.Inicio.ruta) {
             InicioScreen(
+                nombreUsuario = usuarioActual?.nombre ?: "Invitado",
                 tiendas = tiendas,
+                isLoading = isLoadingTiendas,
                 isDarkMode = isDarkMode,
                 onToggleTheme = onToggleTheme,
+                onRecargar = { tiendaViewModel.cargarTiendas() },
                 onAbrirMapa = { navController.navigate(BottomNavItem.Mapa.ruta) },
                 onAbrirIa = { navController.navigate(BottomNavItem.IA.ruta) },
                 onDetalleTienda = { id ->
@@ -130,63 +138,183 @@ fun AppNavigation(
             )
         }
 
+        composable(BottomNavItem.MisChats.ruta) {
+            val idCliente = usuarioActual?.id?.takeIf { it.isNotBlank() && it != "guest" } ?: "user-cliente-01"
+            MisChatsScreen(
+                tiendas = tiendas,
+                conversaciones = conversaciones.filter { it.clienteId == idCliente },
+                onRecargar = { chatViewModel.cargarChats() },
+                onAbrirChat = { tiendaId ->
+                    navController.navigate(RutasNav.chatTienda(tiendaId))
+                }
+            )
+        }
+
+        composable(RutasNav.CHAT_TIENDA) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id").orEmpty()
+            val tienda = tiendas.find { it.id == id }
+            val idCliente = usuarioActual?.id?.takeIf { it.isNotBlank() && it != "guest" } ?: "user-cliente-01"
+            val nombreCliente = usuarioActual?.nombre?.takeIf { it.isNotBlank() } ?: "Josué More"
+            val conv = conversaciones.find { it.tiendaId == id && it.clienteId == idCliente }
+
+            ChatTiendaScreen(
+                tienda = tienda,
+                conversacion = conv,
+                enviando = enviandoChat,
+                onRecargar = { chatViewModel.cargarChats() },
+                onEnviarMensaje = { texto ->
+                    if (tienda != null) {
+                        chatViewModel.enviarMensajeCliente(tienda, idCliente, nombreCliente, texto)
+                    }
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
         composable(route = BottomNavItem.Detalle.ruta) { backStackEntry ->
             val id = backStackEntry.arguments?.getString("id")
             val tienda = tiendas.find { it.id == id }
 
             DetalleScreen(
                 tienda = tienda,
-                onEditar = { tiendaId ->
-                    navController.navigate(BottomNavItem.Form.passId(tiendaId))
-                },
-                onEliminar = { tiendaId ->
-                    tiendaViewModel.eliminarTienda(tiendaId)
-                    navController.popBackStack()
+                onChatear = { tiendaId ->
+                    navController.navigate(RutasNav.chatTienda(tiendaId))
                 }
             )
         }
 
-        composable(
-            route = BottomNavItem.Form.ruta,
-            arguments = listOf(
-                navArgument("id") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
+        composable(BottomNavItem.Perfil.ruta) {
+            PerfilScreen(
+                usuario = usuarioActual,
+                isDarkMode = isDarkMode,
+                onToggleTheme = onToggleTheme,
+                onIrLogin = { navController.navigate(RutasNav.LOGIN) },
+                onCerrarSesion = {
+                    authViewModel.cerrarSesion {
+                        navController.navigate(RutasNav.BIENVENIDA) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
                 }
             )
-        ) { backStackEntry ->
-            val id = backStackEntry.arguments?.getString("id")
-            val tiendaEditar = tiendas.find { it.id == id }
+        }
 
-            FormularioScreen(
-                tiendaEditar = tiendaEditar,
-                onGuardar = { nombre, categoria, direccion, horario, telefono, estado, descripcion ->
-                    if (tiendaEditar == null) {
-                        tiendaViewModel.agregarTienda(
-                            nombre = nombre,
-                            categoria = categoria,
-                            direccion = direccion,
-                            horario = horario,
-                            telefono = telefono,
-                            estado = estado,
-                            descripcion = descripcion
-                        )
-                    } else {
-                        tiendaViewModel.actualizarTienda(
-                            tiendaEditar.copy(
-                                nombre = nombre,
-                                categoria = categoria,
-                                direccion = direccion,
-                                horario = horario,
-                                telefono = telefono,
-                                estado = estado,
-                                descripcion = descripcion
-                            )
-                        )
+        // ==================== ENTORNO PARTNER ====================
+        composable(RutasNav.PARTNER_LOGIN) {
+            PartnerLoginScreen(
+                isLoading = isLoadingTiendas,
+                isDarkMode = isDarkMode,
+                onToggleTheme = onToggleTheme,
+                onBack = { navController.popBackStack() },
+                onIniciarSesion = { ruc ->
+                    tiendaViewModel.iniciarSesionPartner(ruc)
+                    val encontrada = tiendas.find {
+                        it.ruc.equals(ruc.trim(), ignoreCase = true) ||
+                                it.nombre.contains(ruc.trim(), ignoreCase = true)
+                    } ?: tiendas.find { it.id == "tienda-02" } ?: tiendas.firstOrNull()
+                    if (encontrada != null) {
+                        authViewModel.guardarSesionPartnerLocal(encontrada)
                     }
-                    navController.navigate(BottomNavItem.Inicio.ruta) {
-                        popUpTo(BottomNavItem.Inicio.ruta) { inclusive = true }
+                },
+                onRegistrarNegocio = { nuevaTienda, onExito ->
+                    tiendaViewModel.registrarNegocioPartner(nuevaTienda) {
+                        val recienCreada = tiendaViewModel.obtenerPorId(tiendaViewModel.tiendaPartnerId.value)
+                            ?: nuevaTienda
+                        authViewModel.guardarSesionPartnerLocal(recienCreada)
+                        onExito()
+                    }
+                },
+                onIrAlPanel = {
+                    navController.navigate(RutasNav.PARTNER_INICIO) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(RutasNav.PARTNER_INICIO) {
+            PartnerDashboardScreen(
+                tienda = tiendaPartner,
+                isLoading = isLoadingTiendas,
+                isDarkMode = isDarkMode,
+                onToggleTheme = onToggleTheme,
+                onCambiarEstado = { nuevoEstado ->
+                    tiendaPartner?.let { tiendaViewModel.cambiarEstadoRapido(it.id, nuevoEstado) }
+                },
+                onIrMiTienda = {
+                    navController.navigate(RutasNav.PARTNER_MI_TIENDA) { launchSingleTop = true }
+                },
+                onIrChats = {
+                    navController.navigate(RutasNav.PARTNER_CHATS) { launchSingleTop = true }
+                }
+            )
+        }
+
+        composable(RutasNav.PARTNER_MI_TIENDA) {
+            PartnerMiTiendaScreen(
+                tienda = tiendaPartner,
+                isLoading = isLoadingTiendas,
+                onActualizarTienda = { tiendaViewModel.actualizarTienda(it) },
+                onGuardarProducto = { producto ->
+                    tiendaPartner?.let { tiendaViewModel.guardarProducto(it.id, producto) }
+                },
+                onEliminarProducto = { productoId ->
+                    tiendaPartner?.let { tiendaViewModel.eliminarProducto(it.id, productoId) }
+                }
+            )
+        }
+
+        composable(RutasNav.PARTNER_CHATS) {
+            val chatsTienda = conversaciones.filter {
+                tiendaPartner == null || it.tiendaId == tiendaPartner.id
+            }
+            PartnerChatsScreen(
+                conversaciones = chatsTienda,
+                onRecargar = { chatViewModel.cargarChats() },
+                onRespuestaRapida = { chatId, texto ->
+                    chatViewModel.enviarMensajePartner(chatId, texto)
+                },
+                onAbrirConversacion = { chatId ->
+                    navController.navigate(RutasNav.partnerChatDetalle(chatId))
+                }
+            )
+        }
+
+        composable(RutasNav.PARTNER_CHAT_DETALLE) { backStackEntry ->
+            val chatId = backStackEntry.arguments?.getString("chatId").orEmpty()
+            val conv = conversaciones.find { it.chatId == chatId }
+            PartnerChatDetalleScreen(
+                conversacion = conv,
+                enviando = enviandoChat,
+                onRecargar = { chatViewModel.cargarChats() },
+                onEnviarRespuesta = { texto ->
+                    chatViewModel.enviarMensajePartner(chatId, texto)
+                },
+                onBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(RutasNav.PARTNER_PERFIL) {
+            PartnerPerfilScreen(
+                tienda = tiendaPartner,
+                isDarkMode = isDarkMode,
+                onToggleTheme = onToggleTheme,
+                onEliminarNegocio = {
+                    tiendaPartner?.let {
+                        tiendaViewModel.eliminarTienda(it.id) {
+                            authViewModel.cerrarSesion {
+                                navController.navigate(RutasNav.BIENVENIDA) {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+                    }
+                },
+                onCerrarSesion = {
+                    authViewModel.cerrarSesion {
+                        navController.navigate(RutasNav.BIENVENIDA) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             )

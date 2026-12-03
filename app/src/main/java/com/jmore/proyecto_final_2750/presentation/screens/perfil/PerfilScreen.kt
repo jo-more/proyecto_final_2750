@@ -3,6 +3,7 @@ package com.jmore.proyecto_final_2750.presentation.screens.perfil
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,15 +15,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AddBusiness
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,88 +34,117 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jmore.proyecto_final_2750.domain.model.Usuario
+import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
+import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 
 @Composable
 fun PerfilScreen(
+    usuario: Usuario?,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
-    onIrPanelPartner: () -> Unit,
+    onIrLogin: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
     val colorRojo = Color(0xFFB3261E)
+    val nombre = usuario?.nombre?.ifBlank { "Usuario" } ?: "Invitado"
+    val correo = usuario?.correo?.ifBlank { "Modo exploración" } ?: "Modo exploración"
+    val esInvitado = usuario == null || usuario.esInvitado
+    val iniciales = nombre.split(" ")
+        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+        .take(2)
+        .joinToString("")
+        .ifBlank { "U" }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Surface(
             shape = CircleShape,
             color = CoralPrimario,
-            modifier = Modifier.size(84.dp)
+            modifier = Modifier.size(80.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = "JM",
+                    text = iniciales,
                     color = Color.White,
-                    fontSize = 28.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
             }
         }
 
-        Text(
-            text = "Josué More",
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-            text = "josue.cliente@gmail.com • Miraflores, Lima",
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = onIrPanelPartner,
-            colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
-        ) {
-            Icon(Icons.Default.AddBusiness, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Registrar Negocio 24/7 (Partner)", fontWeight = FontWeight.Bold)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = nombre,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Text(
+                text = correo,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
-        OutlinedButton(
-            onClick = onToggleTheme,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
+        if (esInvitado) {
+            Button(
+                onClick = onIrLogin,
+                colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Icon(Icons.Default.PersonAdd, contentDescription = null, tint = Color.White)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Crear cuenta o Iniciar Sesión", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
-            Icon(
-                imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (isDarkMode) "Cambiar a Modo Día" else "Cambiar a Modo Noche",
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.DarkMode, contentDescription = null, tint = AmarilloAlerta)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Modo Noche",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Ideal para usar la app de madrugada",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = isDarkMode,
+                    onCheckedChange = { onToggleTheme() },
+                    colors = SwitchDefaults.colors(checkedTrackColor = VerdeAbierto, checkedThumbColor = Color.White)
+                )
+            }
         }
 
         Spacer(modifier = Modifier.weight(1f))
-
 
         Button(
             onClick = onCerrarSesion,
@@ -122,14 +154,10 @@ fun PerfilScreen(
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.Logout,
-                contentDescription = "Cerrar Sesión",
-                tint = colorRojo
-            )
+            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = colorRojo)
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Cerrar Sesión",
+                text = if (esInvitado) "Cambiar de rol / Salir" else "Cerrar Sesión",
                 color = colorRojo,
                 fontWeight = FontWeight.Bold
             )

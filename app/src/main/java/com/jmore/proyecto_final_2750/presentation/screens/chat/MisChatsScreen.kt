@@ -15,15 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
@@ -42,40 +45,45 @@ import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 @Composable
 fun MisChatsScreen(
     tiendas: List<Tienda>,
+    conversaciones: List<Conversacion>,
+    onRecargar: () -> Unit,
     onAbrirChat: (String) -> Unit
 ) {
-    val ultimosMensajes = listOf(
-        "¡Hola! Sí tenemos ambos en stock. ¿Te los vamos alistando?",
-        "Sí, atendemos por ventanilla toda la madrugada. Aceptamos Yape.",
-        "Tu pedido de café y sánguche sale en 5 minutos.",
-        "Contamos con cables de batería y atención 24h en grifo."
-    )
-    val horas = listOf("11:43 PM", "11:20 PM", "10:55 PM", "Ayer")
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = "Conversaciones activas",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "Consulta stock y separa pedidos antes de salir",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Mis Chats",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Text(
+                        text = "Consulta stock antes de salir",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onRecargar) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
-        itemsIndexed(tiendas.take(4)) { index, tienda ->
-            val mensajePreview = ultimosMensajes.getOrElse(index) { "En línea • Atendiendo 24/7" }
-            val hora = horas.getOrElse(index) { "Hoy" }
-            val tieneNoLeido = index == 0
+        items(tiendas, key = { it.id }) { tienda ->
+            val chat = conversaciones.find { it.tiendaId == tienda.id }
+            val mensajePreview = chat?.ultimoMensaje?.ifBlank { null }
+                ?: "Toca para consultar stock en ventanilla"
+            val hora = chat?.hora?.ifBlank { null } ?: "24/7"
 
             Card(
                 modifier = Modifier
@@ -91,7 +99,6 @@ fun MisChatsScreen(
                         .padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-
                     Box {
                         Surface(
                             shape = CircleShape,
@@ -107,14 +114,16 @@ fun MisChatsScreen(
                                 )
                             }
                         }
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .size(13.dp)
-                                .background(MaterialTheme.colorScheme.surface, CircleShape)
-                                .padding(2.dp)
-                                .background(VerdeAbierto, CircleShape)
-                        )
+                        if (tienda.esAbierto) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(13.dp)
+                                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                                    .padding(2.dp)
+                                    .background(VerdeAbierto, CircleShape)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
@@ -150,42 +159,20 @@ fun MisChatsScreen(
                             Text(
                                 text = hora,
                                 fontSize = 11.sp,
-                                fontWeight = if (tieneNoLeido) FontWeight.Bold else FontWeight.Normal,
-                                color = if (tieneNoLeido) CoralPrimario else MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = if (chat != null) FontWeight.Bold else FontWeight.Normal,
+                                color = if (chat != null) CoralPrimario else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = mensajePreview,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (tieneNoLeido) {
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .background(CoralPrimario, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "1",
-                                        color = Color.White,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+                        Text(
+                            text = mensajePreview,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }

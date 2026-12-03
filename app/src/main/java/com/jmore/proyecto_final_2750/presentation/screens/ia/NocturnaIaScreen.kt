@@ -81,7 +81,7 @@ fun NocturnaIaScreen(
         )
     }
     var input by remember { mutableStateOf("") }
-    val sugerencias = listOf("Cargador tipo C y café", "Medicamentos urgentes", "Sánguche caliente", "Combustible")
+    val sugerencias = listOf("Cargador tipo C y café", "Paracetamol urgente", "Sánguche caliente", "Cables batería")
 
     fun enviarConsulta(consulta: String) {
         val limpia = consulta.trim()
@@ -91,7 +91,8 @@ fun NocturnaIaScreen(
 
         val palabras = limpia.lowercase().split(" ").filter { it.length > 3 }
         val coincidencia = tiendas.firstOrNull { tienda ->
-            val contenido = "${tienda.nombre} ${tienda.categoria} ${tienda.descripcion}".lowercase()
+            val productosTexto = tienda.productos.joinToString(" ") { "${it.nombre} ${it.detalle}" }
+            val contenido = "${tienda.nombre} ${tienda.categoria} ${tienda.descripcion} $productosTexto".lowercase()
             palabras.any { contenido.contains(it) }
         } ?: tiendas.firstOrNull()
 
@@ -112,7 +113,6 @@ fun NocturnaIaScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -172,7 +172,7 @@ fun NocturnaIaScreen(
                         }
                     }
                     Text(
-                        text = "Conectada a ${tiendas.size} tiendas abiertas",
+                        text = "Conectada a ${tiendas.size} tiendas en vivo",
                         fontSize = 11.sp,
                         color = VerdeAbierto,
                         fontWeight = FontWeight.SemiBold
@@ -189,7 +189,6 @@ fun NocturnaIaScreen(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
         }
-
 
         LazyColumn(
             modifier = Modifier
@@ -226,9 +225,16 @@ fun NocturnaIaScreen(
                         )
                     }
 
-                    // Tarjeta de tienda recomendada por la IA
                     if (msg.tiendaRecomendada != null) {
                         val tienda = msg.tiendaRecomendada
+                        val resumenStock = if (tienda.productos.isNotEmpty()) {
+                            tienda.productos.take(2).joinToString("\n") {
+                                "${it.nombre} (S/ ${String.format("%.2f", it.precio)}) • Stock: ${it.stock}"
+                            }
+                        } else {
+                            tienda.descripcion.ifBlank { tienda.modalidadVentanilla }
+                        }
+
                         Spacer(modifier = Modifier.height(8.dp))
                         Card(
                             modifier = Modifier.fillMaxWidth(0.95f),
@@ -274,7 +280,7 @@ fun NocturnaIaScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "a ${tienda.distancia} • ${tienda.estado}",
+                                        text = "a ${tienda.distancia} • ${tienda.estadoLabel}",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = CoralPrimario
@@ -292,7 +298,7 @@ fun NocturnaIaScreen(
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = tienda.descripcion,
+                                        text = resumenStock,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         lineHeight = 17.sp
@@ -323,7 +329,6 @@ fun NocturnaIaScreen(
             }
         }
 
-
         LazyRow(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -336,7 +341,6 @@ fun NocturnaIaScreen(
             }
         }
 
-        // Caja de texto inferior
         Row(
             modifier = Modifier
                 .fillMaxWidth()

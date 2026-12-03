@@ -17,12 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,56 +48,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
-import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
-import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 
 @Composable
 fun LoginScreen(
+    isLoading: Boolean,
+    errorMensaje: String?,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     onBack: () -> Unit,
-    onIngresar: () -> Unit
+    onLimpiarError: () -> Unit,
+    onLogin: (correo: String, clave: String) -> Unit,
+    onRegistro: (nombre: String, correo: String, clave: String) -> Unit,
+    onInvitado: () -> Unit
 ) {
     var esIniciarSesion by remember { mutableStateOf(true) }
+    var nombre by remember { mutableStateOf("") }
     var correo by remember { mutableStateOf("josue.cliente@gmail.com") }
-    var clave by remember { mutableStateOf("12345678") }
+    var clave by remember { mutableStateOf("123456") }
     var mostrarClave by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp)
+            .padding(horizontal = 22.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(7.dp)
-                    .background(VerdeAbierto, CircleShape)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "MODO SEGURO",
-                color = VerdeAbierto,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -111,13 +94,13 @@ fun LoginScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "¿Cómo deseas ingresar hoy?",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = if (esIniciarSesion) "Iniciar Sesión" else "Crear Cuenta",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Acceso para clientes y usuarios nocturnos",
+                    text = "Encuentra locales abiertos 24/7 cerca de ti",
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -138,9 +121,7 @@ fun LoginScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
-
-
+        // Pestañas simples
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -149,63 +130,47 @@ fun LoginScreen(
         ) {
             Row(modifier = Modifier.padding(4.dp)) {
                 TabLogin(
-                    texto = "Iniciar Sesión",
+                    texto = "Ingresar",
                     seleccionado = esIniciarSesion,
                     modifier = Modifier.weight(1f),
-                    onClick = { esIniciarSesion = true }
+                    onClick = { esIniciarSesion = true; onLimpiarError() }
                 )
                 TabLogin(
                     texto = "Crear Cuenta",
                     seleccionado = !esIniciarSesion,
                     modifier = Modifier.weight(1f),
-                    onClick = { esIniciarSesion = false }
+                    onClick = { esIniciarSesion = false; onLimpiarError() }
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        if (!esIniciarSesion) {
+            OutlinedTextField(
+                value = nombre,
+                onValueChange = { nombre = it; onLimpiarError() },
+                label = { Text("Tu nombre") },
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
-
-        Text(
-            text = "Correo electrónico o Celular",
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
             value = correo,
-            onValueChange = { correo = it },
-            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+            onValueChange = { correo = it; onLimpiarError() },
+            label = { Text("Correo electrónico") },
+            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Contraseña",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "¿Olvidaste tu clave?",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = CoralPrimario
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
         OutlinedTextField(
             value = clave,
-            onValueChange = { clave = it },
+            onValueChange = { clave = it; onLimpiarError() },
+            label = { Text("Contraseña") },
             leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
             trailingIcon = {
                 IconButton(onClick = { mostrarClave = !mostrarClave }) {
@@ -221,167 +186,60 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(modifier = Modifier.height(18.dp))
-
+        if (!errorMensaje.isNullOrBlank()) {
+            Text(
+                text = errorMensaje,
+                color = MaterialTheme.colorScheme.error,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
 
         Button(
-            onClick = onIngresar,
+            enabled = !isLoading,
+            onClick = {
+                if (esIniciarSesion) {
+                    onLogin(correo, clave)
+                } else {
+                    onRegistro(nombre, correo, clave)
+                }
+            },
             colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(52.dp)
         ) {
-            Text(
-                text = if (esIniciarSesion) "Iniciar Sesión" else "Crear Cuenta",
-                color = Color.White,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f))
-            Text(
-                text = "  O ENTRA CON  ",
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f))
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onIngresar,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(46.dp)
-            ) {
-                Text("Google", fontWeight = FontWeight.Bold)
-            }
-            OutlinedButton(
-                onClick = onIngresar,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(46.dp)
-            ) {
-                Text("Apple ID", fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "¿POR QUÉ CONVIENE REGISTRARSE?",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                    modifier = Modifier.size(20.dp)
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.background,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Text(
-                                text = "Modo Invitado",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "• Ver mapa 24/7\n• Rutas iluminadas\n• Solo visualización",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = VerdeFondoSuave.copy(alpha = 0.35f),
-                        border = BorderStroke(1.dp, VerdeAbierto.copy(alpha = 0.5f)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(10.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = VerdeAbierto,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Registrado",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VerdeAbierto
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "• Chat con tienda\n• Separar pedido\n• Nocturna IA 24/7",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                lineHeight = 16.sp
-                            )
-                        }
-                    }
-                }
+            } else {
+                Text(
+                    text = if (esIniciarSesion) "Ingresar" else "Crear Cuenta",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
+        Spacer(modifier = Modifier.height(6.dp))
 
         OutlinedButton(
-            onClick = onIngresar,
+            enabled = !isLoading,
+            onClick = onInvitado,
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
         ) {
             Text(
-                text = "Continuar como Invitado por ahora",
-                fontWeight = FontWeight.Bold,
+                text = "Entrar sin cuenta (Solo ver mapa)",
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground
             )
         }
     }
@@ -397,9 +255,7 @@ private fun TabLogin(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(
-                if (seleccionado) CoralPrimario.copy(alpha = 0.14f) else Color.Transparent
-            )
+            .background(if (seleccionado) CoralPrimario.copy(alpha = 0.14f) else Color.Transparent)
             .clickable { onClick() }
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center

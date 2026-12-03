@@ -7,6 +7,7 @@ data class Producto(
     val precio: Double = 0.0,
     val stock: Int = 0
 )
+
 data class Tienda(
     val id: String = "",
     val nombre: String,
@@ -32,4 +33,28 @@ data class Tienda(
     val calificacion: Double = 4.8,
     val ultimaConfirmacion: String = "Confirmado recién",
     val productos: List<Producto> = emptyList()
-)
+) {
+    val esAbierto: Boolean
+        get() = estado.equals("ABIERTO", ignoreCase = true) ||
+                estado.equals("Abierto ahora", ignoreCase = true)
+
+    val esCerrado: Boolean
+        get() = estado.equals("CERRADO", ignoreCase = true) ||
+                estado.equals("Cerrado", ignoreCase = true)
+
+    val estadoLabel: String
+        get() = when {
+            esAbierto -> "Abierto ahora"
+            esCerrado -> "Cerrado"
+            else -> "Cierra pronto"
+        }
+
+    val categoriaNormalizada: String
+        get() = when {
+            categoria.startsWith("Farmacia", ignoreCase = true) -> "Farmacia"
+            categoria.startsWith("Minimarket", ignoreCase = true) -> "Minimarket"
+            categoria.startsWith("Comida", ignoreCase = true) -> "Comida"
+            categoria.startsWith("Grifo", ignoreCase = true) -> "Grifo"
+            else -> categoria
+        }
+}

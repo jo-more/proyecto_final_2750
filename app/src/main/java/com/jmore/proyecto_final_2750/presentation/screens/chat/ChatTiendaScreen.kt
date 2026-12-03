@@ -25,8 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AssistChip
@@ -38,8 +37,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,66 +50,33 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.domain.model.Tienda
-import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
-
-private data class MensajeTienda(
-    val texto: String,
-    val hora: String,
-    val esUsuario: Boolean
-)
 
 @Composable
 fun ChatTiendaScreen(
     tienda: Tienda?,
-    isDarkMode: Boolean,
-    onToggleTheme: () -> Unit,
+    conversacion: Conversacion?,
+    enviando: Boolean,
+    onRecargar: () -> Unit,
+    onEnviarMensaje: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val nombreTienda = tienda?.nombre ?: "Minimarket El Sol"
+    val nombreTienda = tienda?.nombre ?: "Local 24/7"
     val telefonoTienda = tienda?.telefono ?: "987654321"
+    val mensajes = conversacion?.mensajes ?: emptyList()
 
-    val mensajes = remember(tienda?.id) {
-        mutableStateListOf(
-            MensajeTienda(
-                texto = "¡Hola! ¿Tienen stock de hielo y agua mineral de 2 litros? ¿Atienden por ventanilla?",
-                hora = "11:42 PM",
-                esUsuario = true
-            ),
-            MensajeTienda(
-                texto = "¡Hola! Sí tenemos ambos en stock. Estamos atendiendo por la ventanilla lateral iluminada. ¿Te los vamos alistando?",
-                hora = "11:43 PM",
-                esUsuario = false
-            )
-        )
+    LaunchedEffect(tienda?.id) {
+        onRecargar()
     }
 
     var input by remember { mutableStateOf("") }
-    val respuestasRapidas = listOf("¿Aceptan Yape?", "Voy en camino (5 min)", "¿Sigue abierto?")
-
-    fun enviarMensaje(texto: String) {
-        val limpio = texto.trim()
-        if (limpio.isEmpty()) return
-
-        mensajes.add(MensajeTienda(limpio, "Ahora", esUsuario = true))
-
-        val respuestaAuto = when {
-            limpio.contains("Yape", ignoreCase = true) ->
-                "¡Sí! Aceptamos Yape, Plin y efectivo en ventanilla."
-            limpio.contains("camino", ignoreCase = true) ->
-                "Perfecto, ya te lo dejamos separado por 20 minutos. ¡Te esperamos!"
-            else ->
-                "Sí, seguimos atendiendo normal toda la madrugada. ¡Cualquier consulta me avisas!"
-        }
-        mensajes.add(MensajeTienda(respuestaAuto, "Ahora", esUsuario = false))
-        input = ""
-    }
+    val respuestasRapidas = listOf("¿Tienen stock?", "¿Aceptan Yape?", "Voy en camino (5 min)")
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Cabecera exacta a tu diseño
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -123,37 +89,22 @@ fun ChatTiendaScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                 }
 
-
-                Box {
-                    Surface(
-                        shape = CircleShape,
-                        color = CoralPrimario.copy(alpha = 0.14f),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Storefront,
-                                contentDescription = null,
-                                tint = CoralPrimario,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                Surface(
+                    shape = CircleShape,
+                    color = CoralPrimario.copy(alpha = 0.14f),
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Storefront,
+                            contentDescription = null,
+                            tint = CoralPrimario,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(11.dp)
-                            .background(MaterialTheme.colorScheme.surface, CircleShape)
-                            .padding(1.5.dp)
-                            .background(VerdeAbierto, CircleShape)
-                    )
                 }
 
                 Spacer(modifier = Modifier.width(10.dp))
@@ -177,42 +128,17 @@ fun ChatTiendaScreen(
                             modifier = Modifier.size(14.dp)
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .background(VerdeAbierto, CircleShape)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "En línea • Atendiendo ahora",
-                            fontSize = 11.sp,
-                            color = VerdeAbierto,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = tienda?.estadoLabel ?: "Atendiendo ahora",
+                        fontSize = 11.sp,
+                        color = VerdeAbierto,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
-
-                Surface(
-                    shape = CircleShape,
-                    color = AmarilloAlerta.copy(alpha = 0.15f),
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    IconButton(onClick = onToggleTheme) {
-                        Icon(
-                            imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "Tema",
-                            tint = AmarilloAlerta,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                IconButton(onClick = onRecargar) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
                 }
-
-                Spacer(modifier = Modifier.width(6.dp))
-
 
                 Surface(
                     shape = CircleShape,
@@ -221,8 +147,7 @@ fun ChatTiendaScreen(
                     modifier = Modifier.size(36.dp)
                 ) {
                     IconButton(onClick = {
-                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telefonoTienda"))
-                        context.startActivity(intent)
+                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$telefonoTienda")))
                     }) {
                         Icon(
                             imageVector = Icons.Default.Call,
@@ -236,7 +161,6 @@ fun ChatTiendaScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
         }
 
-
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -244,41 +168,38 @@ fun ChatTiendaScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
+            if (mensajes.isEmpty()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 40.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Hoy • Turno de Madrugada 24/7",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            text = "Escribe abajo para consultar stock directo con la tienda.",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
             items(mensajes) { msg ->
+                val esCliente = msg.emisor == "CLIENTE"
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = if (msg.esUsuario) Alignment.End else Alignment.Start
+                    horizontalAlignment = if (esCliente) Alignment.End else Alignment.Start
                 ) {
                     Surface(
                         shape = RoundedCornerShape(
                             topStart = 18.dp,
                             topEnd = 18.dp,
-                            bottomStart = if (msg.esUsuario) 18.dp else 4.dp,
-                            bottomEnd = if (msg.esUsuario) 4.dp else 18.dp
+                            bottomStart = if (esCliente) 18.dp else 4.dp,
+                            bottomEnd = if (esCliente) 4.dp else 18.dp
                         ),
-                        color = if (msg.esUsuario) CoralPrimario else MaterialTheme.colorScheme.surface,
-                        border = if (msg.esUsuario) null else BorderStroke(
+                        color = if (esCliente) CoralPrimario else MaterialTheme.colorScheme.surface,
+                        border = if (esCliente) null else BorderStroke(
                             1.dp,
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f)
                         ),
@@ -287,7 +208,7 @@ fun ChatTiendaScreen(
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
                                 text = msg.texto,
-                                color = if (msg.esUsuario) Color.White else MaterialTheme.colorScheme.onSurface,
+                                color = if (esCliente) Color.White else MaterialTheme.colorScheme.onSurface,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp
                             )
@@ -295,7 +216,7 @@ fun ChatTiendaScreen(
                             Text(
                                 text = msg.hora,
                                 fontSize = 10.sp,
-                                color = if (msg.esUsuario) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (esCliente) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.align(Alignment.End)
                             )
                         }
@@ -304,19 +225,18 @@ fun ChatTiendaScreen(
             }
         }
 
-
         LazyRow(
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(respuestasRapidas) { chip ->
                 AssistChip(
-                    onClick = { enviarMensaje(chip) },
+                    enabled = !enviando,
+                    onClick = { onEnviarMensaje(chip) },
                     label = { Text(chip, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 )
             }
         }
-
 
         Row(
             modifier = Modifier
@@ -328,7 +248,7 @@ fun ChatTiendaScreen(
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                placeholder = { Text("Escribe tu consulta sobre stock...", fontSize = 13.sp) },
+                placeholder = { Text("Consulta stock o ventanilla...", fontSize = 13.sp) },
                 singleLine = true,
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.weight(1f)
@@ -339,7 +259,13 @@ fun ChatTiendaScreen(
                 color = CoralPrimario,
                 modifier = Modifier.size(46.dp)
             ) {
-                IconButton(onClick = { enviarMensaje(input) }) {
+                IconButton(
+                    enabled = !enviando && input.isNotBlank(),
+                    onClick = {
+                        onEnviarMensaje(input)
+                        input = ""
+                    }
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Enviar",

@@ -42,7 +42,65 @@ import com.jmore.proyecto_final_2750.ui.theme.FondoNoche
 fun AppBottomBar(navController: NavHostController) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val esEntornoPartner = currentRoute?.startsWith("partner_") == true
 
+    if (esEntornoPartner) {
+        PartnerBottomBar(navController = navController, currentRoute = currentRoute)
+    } else {
+        ClienteBottomBar(navController = navController, currentRoute = currentRoute)
+    }
+}
+
+@Composable
+private fun PartnerBottomBar(
+    navController: NavHostController,
+    currentRoute: String?
+) {
+    val itemsPartner = listOf(
+        BottomNavItem.PartnerInicio,
+        BottomNavItem.PartnerChats,
+        BottomNavItem.PartnerMiTienda,
+        BottomNavItem.PartnerPerfil
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding()
+    ) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(66.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            itemsPartner.forEach { item ->
+                BottomBarItemView(
+                    item = item,
+                    selected = currentRoute == item.ruta,
+                    showBadge = item is BottomNavItem.PartnerChats,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        navController.navigate(item.ruta) { launchSingleTop = true }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClienteBottomBar(
+    navController: NavHostController,
+    currentRoute: String?
+) {
     val itemsIzquierda = listOf(BottomNavItem.Inicio, BottomNavItem.Mapa)
     val itemsDerecha = listOf(BottomNavItem.MisChats, BottomNavItem.Perfil)
 
@@ -65,7 +123,6 @@ fun AppBottomBar(navController: NavHostController) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-
                 itemsIzquierda.forEach { item ->
                     BottomBarItemView(
                         item = item,
@@ -77,7 +134,6 @@ fun AppBottomBar(navController: NavHostController) {
                         }
                     )
                 }
-
 
                 Column(
                     modifier = Modifier
@@ -113,7 +169,6 @@ fun AppBottomBar(navController: NavHostController) {
                 }
             }
         }
-
 
         Surface(
             modifier = Modifier

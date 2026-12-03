@@ -40,6 +40,8 @@ fun AppNavigation(
     val tiendas by tiendaViewModel.tiendas.collectAsState()
     val isLoadingTiendas by tiendaViewModel.isLoading.collectAsState()
     val tiendaPartnerId by tiendaViewModel.tiendaPartnerId.collectAsState()
+    val ubicacionUsuario by tiendaViewModel.ubicacionUsuario.collectAsState()
+    val radioKm by tiendaViewModel.radioKm.collectAsState()
 
     val usuarioActual by authViewModel.usuarioActual.collectAsState()
     val isLoadingAuth by authViewModel.isLoading.collectAsState()
@@ -48,6 +50,7 @@ fun AppNavigation(
     val conversaciones by chatViewModel.conversaciones.collectAsState()
     val enviandoChat by chatViewModel.enviando.collectAsState()
 
+    val distritoTexto = ubicacionUsuario?.distritoTexto ?: "Detectando distrito..."
     val idPartnerEfectivo = usuarioActual?.tiendaId?.takeIf { it.isNotBlank() } ?: tiendaPartnerId
     val tiendaPartner = tiendas.find { it.id == idPartnerEfectivo } ?: tiendas.firstOrNull()
 
@@ -101,9 +104,11 @@ fun AppNavigation(
         composable(BottomNavItem.Inicio.ruta) {
             InicioScreen(
                 nombreUsuario = usuarioActual?.nombre ?: "Invitado",
+                distritoActual = distritoTexto,
                 tiendas = tiendas,
                 isLoading = isLoadingTiendas,
                 isDarkMode = isDarkMode,
+                onSolicitarGps = { tiendaViewModel.actualizarUbicacionGps() },
                 onToggleTheme = onToggleTheme,
                 onRecargar = { tiendaViewModel.cargarTiendas() },
                 onAbrirMapa = { navController.navigate(BottomNavItem.Mapa.ruta) },
@@ -117,7 +122,9 @@ fun AppNavigation(
         composable(BottomNavItem.Mapa.ruta) {
             MapaScreen(
                 tiendas = tiendas,
+                ubicacionUsuario = ubicacionUsuario,
                 isDarkMode = isDarkMode,
+                onSolicitarGps = { tiendaViewModel.actualizarUbicacionGps() },
                 onToggleTheme = onToggleTheme,
                 onAbrirIa = { navController.navigate(BottomNavItem.IA.ruta) },
                 onDetalleTienda = { id ->
@@ -184,9 +191,17 @@ fun AppNavigation(
         }
 
         composable(BottomNavItem.Perfil.ruta) {
+            val idCliente = usuarioActual?.id?.takeIf { it.isNotBlank() && it != "guest" } ?: "user-cliente-01"
+            val chatsCliente = conversaciones.filter { it.clienteId == idCliente }
+
             PerfilScreen(
                 usuario = usuarioActual,
+                distritoActual = distritoTexto,
+                totalChatsActivos = chatsCliente.size,
+                localesAbiertosCerca = tiendas.count { it.esAbierto },
+                radioKm = radioKm,
                 isDarkMode = isDarkMode,
+                onCambiarRadio = { tiendaViewModel.cambiarRadioKm(it) },
                 onToggleTheme = onToggleTheme,
                 onIrLogin = { navController.navigate(RutasNav.LOGIN) },
                 onCerrarSesion = {

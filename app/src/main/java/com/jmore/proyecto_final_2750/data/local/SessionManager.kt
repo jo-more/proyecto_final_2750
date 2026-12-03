@@ -42,7 +42,12 @@ class SessionManager @Inject constructor(
 
     fun cerrarSesion() {
         val darkMode = isDarkMode()
-        prefs.edit().clear().putBoolean("dark_mode", darkMode).apply()
+        val radio = obtenerRadioKm()
+        prefs.edit()
+            .clear()
+            .putBoolean("dark_mode", darkMode)
+            .putFloat("radio_km", radio)
+            .apply()
     }
 
     fun guardarDarkMode(enabled: Boolean) {
@@ -50,4 +55,10 @@ class SessionManager @Inject constructor(
     }
 
     fun isDarkMode(): Boolean = prefs.getBoolean("dark_mode", false)
+
+    fun guardarRadioKm(km: Float) {
+        prefs.edit().putFloat("radio_km", km).apply()
+    }
+
+    fun obtenerRadioKm(): Float = prefs.getFloat("radio_km", 0f)
 }

@@ -1,7 +1,8 @@
 package com.jmore.proyecto_final_2750.presentation.screens.mapa
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,15 +23,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,36 +42,82 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.jmore.proyecto_final_2750.data.local.UbicacionActual
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
-import com.jmore.proyecto_final_2750.ui.theme.FondoNoche
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
+import kotlinx.coroutines.launch
+
+private const val DARK_MAP_STYLE_JSON = """
+[
+  {"elementType":"geometry","stylers":[{"color":"#1d2c4d"}]},
+  {"elementType":"labels.text.fill","stylers":[{"color":"#8ec3b9"}]},
+  {"elementType":"labels.text.stroke","stylers":[{"color":"#1a3646"}]},
+  {"featureType":"road","elementType":"geometry","stylers":[{"color":"#304a7d"}]},
+  {"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#255763"}]},
+  {"featureType":"water","elementType":"geometry","stylers":[{"color":"#0e1626"}]}
+]
+"""
 
 @Composable
 fun MapaScreen(
     tiendas: List<Tienda>,
+    ubicacionUsuario: UbicacionActual?,
     isDarkMode: Boolean,
+    onSolicitarGps: () -> Unit,
     onToggleTheme: () -> Unit,
     onAbrirIa: () -> Unit,
     onDetalleTienda: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val categorias = listOf("Todos", "Farmacia", "Minimarket", "Comida", "Grifo")
     var categoriaSeleccionada by remember { mutableStateOf("Todos") }
     var query by remember { mutableStateOf("") }
+
+    val tienePermisoUbicacion = remember {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    LaunchedEffect(Unit) {
+        if (ubicacionUsuario == null) {
+            onSolicitarGps()
+        }
+    }
 
     val tiendasFiltradas = remember(tiendas, categoriaSeleccionada, query) {
         tiendas.filter { tienda ->
@@ -94,11 +138,31 @@ fun MapaScreen(
     val tiendaDestacada = tiendasFiltradas.find { it.id == tiendaSeleccionadaId }
         ?: tiendasFiltradas.firstOrNull()
 
+    val coordInicial = remember(ubicacionUsuario, tiendaDestacada) {
+        when {
+            tiendaDestacada != null -> LatLng(tiendaDestacada.latitud, tiendaDestacada.longitud)
+            ubicacionUsuario != null -> LatLng(ubicacionUsuario.latitud, ubicacionUsuario.longitud)
+            else -> LatLng(-12.1191, -77.0305)
+        }
+    }
+
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(coordInicial, 15.2f)
+    }
+
+    LaunchedEffect(coordInicial) {
+        cameraPositionState.animate(
+            update = CameraUpdateFactory.newLatLngZoom(coordInicial, 15.5f),
+            durationMs = 600
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Cabecera
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -117,7 +181,7 @@ fun MapaScreen(
                     ) {
                         Icon(
                             imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                            contentDescription = "Cambiar tema",
+                            contentDescription = "Tema",
                             tint = AmarilloAlerta,
                             modifier = Modifier.size(16.dp)
                         )
@@ -139,7 +203,7 @@ fun MapaScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "MODO 24/7",
+                        text = ubicacionUsuario?.distritoTexto ?: "GPS Activo",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = VerdeAbierto
@@ -148,11 +212,12 @@ fun MapaScreen(
             }
         }
 
+        // Buscador
         item {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("¿Qué necesitas comprar ahora?", fontSize = 13.sp) },
+                placeholder = { Text("Buscar producto, farmacia o tienda...", fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -175,6 +240,7 @@ fun MapaScreen(
             )
         }
 
+        // Filtros de categoría
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categorias) { cat ->
@@ -197,31 +263,60 @@ fun MapaScreen(
             }
         }
 
+        // GOOGLE MAPS NATIVO EN COMPOSE
         item {
-            val mapaBg = if (isDarkMode) Color(0xFF162032) else Color(0xFFEAF0F6)
-            val calleColor = if (isDarkMode) Color(0xFF23324A) else Color.White
-
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(260.dp),
+                    .height(300.dp),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = mapaBg),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val w = size.width
-                        val h = size.height
-                        drawLine(calleColor, Offset(0f, h * 0.35f), Offset(w, h * 0.35f), strokeWidth = 18f)
-                        drawLine(calleColor, Offset(0f, h * 0.72f), Offset(w, h * 0.72f), strokeWidth = 14f)
-                        drawLine(calleColor, Offset(w * 0.32f, 0f), Offset(w * 0.32f, h), strokeWidth = 16f)
-                        drawLine(calleColor, Offset(w * 0.70f, 0f), Offset(w * 0.70f, h), strokeWidth = 14f)
+                    GoogleMap(
+                        modifier = Modifier.fillMaxSize(),
+                        cameraPositionState = cameraPositionState,
+                        properties = MapProperties(
+                            isMyLocationEnabled = tienePermisoUbicacion,
+                            mapStyleOptions = if (isDarkMode) {
+                                MapStyleOptions(DARK_MAP_STYLE_JSON)
+                            } else {
+                                null
+                            }
+                        ),
+                        uiSettings = MapUiSettings(
+                            zoomControlsEnabled = false,
+                            myLocationButtonEnabled = false
+                        )
+                    ) {
+                        tiendasFiltradas.forEach { tienda ->
+                            val esSeleccionada = tienda.id == tiendaDestacada?.id
+                            val markerState = remember(tienda.id, tienda.latitud, tienda.longitud) {
+                                MarkerState(position = LatLng(tienda.latitud, tienda.longitud))
+                            }
+                            val hue = when {
+                                esSeleccionada -> BitmapDescriptorFactory.HUE_RED
+                                tienda.esAbierto -> BitmapDescriptorFactory.HUE_GREEN
+                                else -> BitmapDescriptorFactory.HUE_ORANGE
+                            }
+
+                            Marker(
+                                state = markerState,
+                                title = tienda.nombre,
+                                snippet = "${tienda.estadoLabel} • ${tienda.distancia}",
+                                icon = BitmapDescriptorFactory.defaultMarker(hue),
+                                onClick = {
+                                    tiendaSeleccionadaId = tienda.id
+                                    false
+                                }
+                            )
+                        }
                     }
 
+                    // Contador superior
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(12.dp)
@@ -237,7 +332,7 @@ fun MapaScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${tiendasFiltradas.size} locales encontrados",
+                                text = "${tiendasFiltradas.size} locales en mapa",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -245,109 +340,47 @@ fun MapaScreen(
                         }
                     }
 
-                    val posiciones = listOf(
-                        Pair(45.dp, 68.dp),
-                        Pair(165.dp, 54.dp),
-                        Pair(115.dp, 138.dp),
-                        Pair(210.dp, 155.dp),
-                        Pair(32.dp, 175.dp)
-                    )
-
-                    tiendasFiltradas.take(posiciones.size).forEachIndexed { index, tienda ->
-                        val (xPos, yPos) = posiciones[index]
-                        val esSeleccionada = tienda.id == tiendaDestacada?.id
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (esSeleccionada) CoralPrimario else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(
-                                width = if (esSeleccionada) 2.dp else 1.dp,
-                                color = if (esSeleccionada) Color.White else CoralPrimario.copy(alpha = 0.6f)
-                            ),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .offset(x = xPos, y = yPos)
-                                .clickable { tiendaSeleccionadaId = tienda.id }
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.LocationOn,
-                                    contentDescription = null,
-                                    tint = if (esSeleccionada) Color.White else CoralPrimario,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = tienda.nombre.take(14),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (esSeleccionada) Color.White else MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onAbrirIa() },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = FondoNoche)
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                    // Botón recentrar en tu GPS
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = AmarilloAlerta.copy(alpha = 0.18f),
-                        modifier = Modifier.size(38.dp)
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .size(40.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        IconButton(onClick = {
+                            onSolicitarGps()
+                            if (ubicacionUsuario != null) {
+                                scope.launch {
+                                    cameraPositionState.animate(
+                                        CameraUpdateFactory.newLatLngZoom(
+                                            LatLng(ubicacionUsuario.latitud, ubicacionUsuario.longitud),
+                                            16f
+                                        )
+                                    )
+                                }
+                            }
+                        }) {
                             Icon(
-                                imageVector = Icons.Default.SmartToy,
-                                contentDescription = null,
-                                tint = AmarilloAlerta,
-                                modifier = Modifier.size(22.dp)
+                                imageVector = Icons.Default.MyLocation,
+                                contentDescription = "Mi ubicación",
+                                tint = CoralPrimario,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "¿No encuentras lo que buscas?",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Pregúntale a Nocturna IA qué necesitas",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 11.sp
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = AmarilloAlerta
-                    )
                 }
             }
         }
 
+        // Tarjeta inferior del local seleccionado
         if (tiendaDestacada != null) {
             item {
                 Text(
-                    text = "LOCAL SELECCIONADO EN EL MAPA",
-                    fontSize = 12.sp,
+                    text = "LOCAL SELECCIONADO (TOCA PARA VER STOCK Y RUTA)",
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -360,7 +393,7 @@ fun MapaScreen(
                         .clickable { onDetalleTienda(tiendaDestacada.id) },
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.5.dp, CoralPrimario.copy(alpha = 0.4f)),
+                    border = BorderStroke(1.5.dp, CoralPrimario.copy(alpha = 0.45f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     Row(
@@ -370,7 +403,7 @@ fun MapaScreen(
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = CoralPrimario.copy(alpha = 0.14f),
-                            modifier = Modifier.size(56.dp)
+                            modifier = Modifier.size(54.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(

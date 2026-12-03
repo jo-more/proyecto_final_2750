@@ -1,5 +1,9 @@
 package com.jmore.proyecto_final_2750.presentation.screens.inicio
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +44,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,30 +53,61 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.presentation.common.LoadingScreen
 import com.jmore.proyecto_final_2750.presentation.common.TiendaItem
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.FondoNoche
-import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 
 @Composable
 fun InicioScreen(
     nombreUsuario: String,
+    distritoActual: String,
     tiendas: List<Tienda>,
     isLoading: Boolean = false,
     isDarkMode: Boolean,
+    onSolicitarGps: () -> Unit,
     onToggleTheme: () -> Unit,
     onRecargar: () -> Unit,
     onAbrirMapa: () -> Unit,
     onAbrirIa: () -> Unit,
     onDetalleTienda: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val permisoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        onSolicitarGps()
+    }
+
+    LaunchedEffect(Unit) {
+        val tienePermiso = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (tienePermiso) {
+            onSolicitarGps()
+        } else {
+            permisoLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     if (isLoading && tiendas.isEmpty()) {
         LoadingScreen()
         return
@@ -95,7 +131,6 @@ fun InicioScreen(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Cabecera limpia
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +143,10 @@ fun InicioScreen(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { onSolicitarGps() }
+                    ) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
@@ -117,14 +155,18 @@ fun InicioScreen(
                         )
                         Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "Lima • Atención 24/7",
+                            text = "$distritoActual • GPS en vivo",
                             fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                IconButton(onClick = onRecargar) {
+                IconButton(onClick = {
+                    onSolicitarGps()
+                    onRecargar()
+                }) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Actualizar",
@@ -149,7 +191,6 @@ fun InicioScreen(
             }
         }
 
-        // 2. Tarjeta principal en tiempo real (Mapa + IA)
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -172,7 +213,7 @@ fun InicioScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "TIEMPO REAL",
+                                text = "PROXIMIDAD EN TIEMPO REAL",
                                 color = CoralPrimario,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
@@ -183,9 +224,9 @@ fun InicioScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = "$abiertasTotal locales abiertos cerca de ti",
+                        text = "$abiertasTotal locales abiertos ordenados por cercanía",
                         color = Color.White,
-                        fontSize = 19.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
 
@@ -252,7 +293,6 @@ fun InicioScreen(
             }
         }
 
-        // 3. Título CATEGORÍAS (sin "Ver catálogo") + Cuadrícula 2x2 interactiva
         item {
             Text(
                 text = "CATEGORÍAS",
@@ -327,7 +367,6 @@ fun InicioScreen(
             }
         }
 
-        // 4. Lista de locales (filtrada si el usuario tocó una categoría)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -336,9 +375,9 @@ fun InicioScreen(
             ) {
                 Text(
                     text = if (categoriaActiva != null)
-                        "LOCALES: ${categoriaActiva!!.uppercase()}"
+                        "CERCANOS: ${categoriaActiva!!.uppercase()}"
                     else
-                        "LOCALES VERIFICADOS",
+                        "MÁS CERCANOS A TI",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -359,7 +398,7 @@ fun InicioScreen(
         if (listaVisible.isEmpty()) {
             item {
                 Text(
-                    text = "No hay locales disponibles en esta categoría por el momento.",
+                    text = "No hay locales en este filtro o radio de búsqueda.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp)

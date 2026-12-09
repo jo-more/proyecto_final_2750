@@ -3,17 +3,7 @@ package com.jmore.proyecto_final_2750.presentation.screens.login
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,63 +16,76 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.jmore.proyecto_final_2750.data.local.GoogleAuthHelper
+import com.jmore.proyecto_final_2750.domain.model.Usuario
+import com.jmore.proyecto_final_2750.presentation.viewmodel.AuthViewModel
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
+import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
-    isLoading: Boolean,
-    errorMensaje: String?,
-    isDarkMode: Boolean,
-    onToggleTheme: () -> Unit,
-    onBack: () -> Unit,
-    onLimpiarError: () -> Unit,
-    onLogin: (correo: String, clave: String) -> Unit,
-    onRegistro: (nombre: String, correo: String, clave: String) -> Unit,
-    onInvitado: () -> Unit
+    isLoading: Boolean = false,
+    errorMensaje: String? = null,
+    isDarkMode: Boolean = false,
+    onToggleTheme: () -> Unit = {},
+    onBack: () -> Unit = {},
+    onLimpiarError: () -> Unit = {},
+    onLogin: (String, String) -> Unit = { _, _ -> },
+    onRegistro: (String, String, String) -> Unit = { _, _, _ -> },
+    onInvitado: () -> Unit = {},
+    authViewModel: AuthViewModel = hiltViewModel(),
+    onGoogleLoginSuccess: (Usuario) -> Unit = {}
 ) {
-    var esIniciarSesion by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val vmLoading by authViewModel.isLoading.collectAsState()
+    val vmError by authViewModel.errorAuth.collectAsState()
+    val mensajeExito by authViewModel.mensajeExito.collectAsState()
+
+    val cargando = isLoading || vmLoading
+    val errorActual = errorMensaje ?: vmError
+
+    var esRegistro by remember { mutableStateOf(false) }
     var nombre by remember { mutableStateOf("") }
-    var correo by remember { mutableStateOf("josue.cliente@gmail.com") }
-    var clave by remember { mutableStateOf("123456") }
-    var mostrarClave by remember { mutableStateOf(false) }
+    var correo by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var mostrarPassword by remember { mutableStateOf(false) }
+    var googleCargando by remember { mutableStateOf(false) }
+
+    var mostrarModalRecuperar by remember { mutableStateOf(false) }
+    var correoRecuperar by remember { mutableStateOf("") }
+    var codigoOtp by remember { mutableStateOf("") }
+    var nuevaPassword by remember { mutableStateOf("") }
+    var pasoOtpEnviado by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -92,179 +95,441 @@ fun LoginScreen(
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (esIniciarSesion) "Iniciar Sesión" else "Crear Cuenta",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Encuentra locales abiertos 24/7 cerca de ti",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             Surface(
                 shape = CircleShape,
                 color = AmarilloAlerta.copy(alpha = 0.16f),
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(38.dp)
             ) {
                 IconButton(onClick = onToggleTheme) {
                     Icon(
                         imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
-                        contentDescription = "Cambiar tema",
+                        contentDescription = "Tema",
                         tint = AmarilloAlerta,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
         }
 
-        // Pestañas simples
         Surface(
+            color = CoralPrimario.copy(alpha = 0.12f),
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f)),
-            modifier = Modifier.fillMaxWidth()
+            border = BorderStroke(1.dp, CoralPrimario.copy(alpha = 0.35f))
         ) {
-            Row(modifier = Modifier.padding(4.dp)) {
-                TabLogin(
-                    texto = "Ingresar",
-                    seleccionado = esIniciarSesion,
-                    modifier = Modifier.weight(1f),
-                    onClick = { esIniciarSesion = true; onLimpiarError() }
-                )
-                TabLogin(
-                    texto = "Crear Cuenta",
-                    seleccionado = !esIniciarSesion,
-                    modifier = Modifier.weight(1f),
-                    onClick = { esIniciarSesion = false; onLimpiarError() }
-                )
-            }
-        }
-
-        if (!esIniciarSesion) {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it; onLimpiarError() },
-                label = { Text("Tu nombre") },
-                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
+            Text(
+                text = "TURNO 24 • CLIENTE",
+                color = CoralPrimario,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
         }
 
-        OutlinedTextField(
-            value = correo,
-            onValueChange = { correo = it; onLimpiarError() },
-            label = { Text("Correo electrónico") },
-            leadingIcon = { Icon(Icons.Default.Email, contentDescription = null) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = if (esRegistro) "Crea tu cuenta" else "Bienvenido de vuelta",
+            color = MaterialTheme.colorScheme.onBackground,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+            text = "Encuentra boticas, minimarkets y comida abierta toda la noche",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
         )
 
-        OutlinedTextField(
-            value = clave,
-            onValueChange = { clave = it; onLimpiarError() },
-            label = { Text("Contraseña") },
-            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-            trailingIcon = {
-                IconButton(onClick = { mostrarClave = !mostrarClave }) {
-                    Icon(
-                        imageVector = if (mostrarClave) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                        contentDescription = null
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+                .padding(4.dp)
+        ) {
+            TabChip(
+                texto = "Iniciar Sesión",
+                seleccionado = !esRegistro,
+                acentoColor = CoralPrimario,
+                modifier = Modifier.weight(1f)
+            ) {
+                esRegistro = false
+                onLimpiarError()
+                authViewModel.limpiarMensajes()
+            }
+            TabChip(
+                texto = "Registrarme",
+                seleccionado = esRegistro,
+                acentoColor = CoralPrimario,
+                modifier = Modifier.weight(1f)
+            ) {
+                esRegistro = true
+                onLimpiarError()
+                authViewModel.limpiarMensajes()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(20.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (esRegistro) {
+                    CampoTextoDark(
+                        valor = nombre,
+                        onValorCambio = { nombre = it },
+                        etiqueta = "Nombre completo",
+                        acentoColor = CoralPrimario,
+                        icono = { Icon(Icons.Default.Person, contentDescription = null, tint = CoralPrimario) }
                     )
                 }
-            },
-            visualTransformation = if (mostrarClave) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        )
 
-        if (!errorMensaje.isNullOrBlank()) {
+                CampoTextoDark(
+                    valor = correo,
+                    onValorCambio = { correo = it },
+                    etiqueta = "Correo electrónico",
+                    acentoColor = CoralPrimario,
+                    keyboardType = KeyboardType.Email,
+                    icono = { Icon(Icons.Default.Email, contentDescription = null, tint = CoralPrimario) }
+                )
+
+                CampoTextoDark(
+                    valor = password,
+                    onValorCambio = { password = it },
+                    etiqueta = "Contraseña",
+                    acentoColor = CoralPrimario,
+                    keyboardType = KeyboardType.Password,
+                    visualTransformation = if (mostrarPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    icono = { Icon(Icons.Default.Lock, contentDescription = null, tint = CoralPrimario) },
+                    trailing = {
+                        TextButton(onClick = { mostrarPassword = !mostrarPassword }) {
+                            Text(
+                                text = if (mostrarPassword) "Ocultar" else "Ver",
+                                color = CoralPrimario,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                )
+
+                if (!esRegistro) {
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Text(
+                            text = "¿Olvidaste tu contraseña?",
+                            color = CoralPrimario,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable {
+                                onLimpiarError()
+                                authViewModel.limpiarMensajes()
+                                correoRecuperar = correo
+                                codigoOtp = ""
+                                nuevaPassword = ""
+                                pasoOtpEnviado = false
+                                mostrarModalRecuperar = true
+                            }
+                        )
+                    }
+                }
+
+                errorActual?.let { BannerEstado(texto = it, esError = true) }
+                mensajeExito?.let { BannerEstado(texto = it, esError = false) }
+
+                Button(
+                    onClick = {
+                        if (esRegistro) {
+                            if (nombre.isBlank() || correo.isBlank() || password.length < 4) {
+                                authViewModel.setError("Completa nombre, correo y una clave de al menos 4 caracteres")
+                            } else {
+                                onRegistro(nombre, correo, password)
+                            }
+                        } else {
+                            if (correo.isBlank() || password.isBlank()) {
+                                authViewModel.setError("Ingresa tu correo y contraseña")
+                            } else {
+                                onLogin(correo, password)
+                            }
+                        }
+                    },
+                    enabled = !cargando && !googleCargando,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CoralPrimario,
+                        contentColor = Color.White
+                    )
+                ) {
+                    if (cargando && !googleCargando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = Color.White,
+                            strokeWidth = 2.5.dp
+                        )
+                    } else {
+                        Text(
+                            text = if (esRegistro) "Crear cuenta y entrar" else "Ingresar",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+                    )
+                    Text(
+                        text = "  o continúa con  ",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        onLimpiarError()
+                        authViewModel.limpiarMensajes()
+                        scope.launch {
+                            googleCargando = true
+                            val res = GoogleAuthHelper.iniciarConGoogle(context)
+                            googleCargando = false
+                            res.onSuccess { perfil ->
+                                authViewModel.loginConGoogle(perfil.correo, perfil.nombre) { user ->
+                                    onGoogleLoginSuccess(user)
+                                }
+                            }.onFailure { err ->
+                                authViewModel.setError(err.message)
+                            }
+                        }
+                    },
+                    enabled = !cargando && !googleCargando,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    if (googleCargando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = CoralPrimario,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("G", color = CoralPrimario, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text("Continuar con Google", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        TextButton(onClick = onInvitado) {
             Text(
-                text = errorMensaje,
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
+                text = "Explorar locales como invitado →",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }
+    }
 
-        Button(
-            enabled = !isLoading,
-            onClick = {
-                if (esIniciarSesion) {
-                    onLogin(correo, clave)
-                } else {
-                    onRegistro(nombre, correo, clave)
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    color = Color.White,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(20.dp)
-                )
-            } else {
+    if (mostrarModalRecuperar) {
+        AlertDialog(
+            onDismissRequest = { if (!cargando) mostrarModalRecuperar = false },
+            title = {
                 Text(
-                    text = if (esIniciarSesion) "Ingresar" else "Crear Cuenta",
-                    color = Color.White,
-                    fontSize = 15.sp,
+                    text = if (pasoOtpEnviado) "Ingresa el código recibido" else "Recuperar contraseña",
                     fontWeight = FontWeight.Bold
                 )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (pasoOtpEnviado)
+                            "Revisa tu bandeja de correo e ingresa el código de 6 dígitos junto con tu nueva clave."
+                        else
+                            "Te enviaremos un código de 6 dígitos a tu correo registrado.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp
+                    )
+
+                    CampoTextoDark(
+                        valor = correoRecuperar,
+                        onValorCambio = { correoRecuperar = it },
+                        etiqueta = "Correo electrónico",
+                        acentoColor = CoralPrimario,
+                        habilitado = !pasoOtpEnviado,
+                        keyboardType = KeyboardType.Email
+                    )
+
+                    if (pasoOtpEnviado) {
+                        CampoTextoDark(
+                            valor = codigoOtp,
+                            onValorCambio = { if (it.length <= 6) codigoOtp = it },
+                            etiqueta = "Código de 6 dígitos",
+                            acentoColor = CoralPrimario,
+                            keyboardType = KeyboardType.Number
+                        )
+                        CampoTextoDark(
+                            valor = nuevaPassword,
+                            onValorCambio = { nuevaPassword = it },
+                            etiqueta = "Nueva contraseña",
+                            acentoColor = CoralPrimario,
+                            keyboardType = KeyboardType.Password,
+                            visualTransformation = PasswordVisualTransformation()
+                        )
+                    }
+
+                    errorActual?.let { BannerEstado(texto = it, esError = true) }
+                    mensajeExito?.let { BannerEstado(texto = it, esError = false) }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (!pasoOtpEnviado) {
+                            if (correoRecuperar.isBlank()) {
+                                authViewModel.setError("Escribe tu correo")
+                            } else {
+                                authViewModel.solicitarRecuperacion(correoRecuperar) {
+                                    pasoOtpEnviado = true
+                                }
+                            }
+                        } else {
+                            if (codigoOtp.length < 6 || nuevaPassword.length < 4) {
+                                authViewModel.setError("Ingresa el código de 6 dígitos y una nueva clave")
+                            } else {
+                                authViewModel.restablecerPassword(correoRecuperar, codigoOtp, nuevaPassword) {
+                                    mostrarModalRecuperar = false
+                                    correo = correoRecuperar
+                                    password = ""
+                                }
+                            }
+                        }
+                    },
+                    enabled = !cargando,
+                    colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario, contentColor = Color.White)
+                ) {
+                    Text(
+                        text = if (cargando) "Procesando..." else if (pasoOtpEnviado) "Cambiar clave" else "Enviar código",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        onLimpiarError()
+                        authViewModel.limpiarMensajes()
+                        mostrarModalRecuperar = false
+                    },
+                    enabled = !cargando
+                ) {
+                    Text("Cancelar")
+                }
             }
-        }
+        )
+    }
+}
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        OutlinedButton(
-            enabled = !isLoading,
-            onClick = onInvitado,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
+@Composable
+internal fun TabChip(
+    texto: String,
+    seleccionado: Boolean,
+    modifier: Modifier = Modifier,
+    acentoColor: Color = CoralPrimario,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(40.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = if (seleccionado) acentoColor else Color.Transparent
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Text(
-                text = "Entrar sin cuenta (Solo ver mapa)",
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground
+                text = texto,
+                color = if (seleccionado) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
+                fontSize = 13.sp
             )
         }
     }
 }
 
 @Composable
-private fun TabLogin(
-    texto: String,
-    seleccionado: Boolean,
+internal fun CampoTextoDark(
+    valor: String,
+    onValorCambio: (String) -> Unit,
+    etiqueta: String,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit
+    acentoColor: Color = CoralPrimario,
+    habilitado: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    icono: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (seleccionado) CoralPrimario.copy(alpha = 0.14f) else Color.Transparent)
-            .clickable { onClick() }
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onValorCambio,
+        enabled = habilitado,
+        singleLine = true,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(etiqueta, fontSize = 13.sp) },
+        leadingIcon = icono,
+        trailingIcon = trailing,
+        visualTransformation = visualTransformation,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = acentoColor,
+            focusedLabelColor = acentoColor,
+            cursorColor = acentoColor
+        )
+    )
+}
+
+@Composable
+internal fun BannerEstado(texto: String, esError: Boolean) {
+    val color = if (esError) Color(0xFFB3261E) else VerdeAbierto
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Text(
             text = texto,
-            fontSize = 13.sp,
-            fontWeight = if (seleccionado) FontWeight.Bold else FontWeight.Medium,
-            color = if (seleccionado) CoralPrimario else MaterialTheme.colorScheme.onSurfaceVariant
+            color = color,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
         )
     }
 }

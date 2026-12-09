@@ -31,9 +31,9 @@ class ChatViewModel @Inject constructor(
         cargarChats()
     }
 
-    fun cargarChats() {
+    fun cargarChats(rol: String? = null) {
         viewModelScope.launch {
-            chatRepository.getChats()
+            chatRepository.getChats(rol)
                 .onSuccess { lista -> _conversaciones.value = lista }
         }
     }
@@ -88,6 +88,39 @@ class ChatViewModel @Inject constructor(
                 eventBus.sendEvent(UiEvent.MostrarMensaje("No se pudo enviar la respuesta"))
             }
             _enviando.value = false
+        }
+    }
+
+    fun ocultarChat(
+        chatId: String,
+        rol: String,
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            chatRepository.ocultarChat(chatId, rol)
+                .onSuccess {
+                    _conversaciones.update { lista -> lista.filterNot { it.chatId == chatId } }
+                    eventBus.sendEvent(UiEvent.MostrarMensaje("Chat eliminado de tu vista"))
+                    onSuccess()
+                }
+                .onFailure {
+                    eventBus.sendEvent(UiEvent.MostrarMensaje("No se pudo eliminar el chat"))
+                }
+        }
+    }
+
+    fun marcarLeido(chatId: String, rol: String) {
+        viewModelScope.launch {
+            chatRepository.marcarLeido(chatId, rol)
+                .onSuccess {
+                    _conversaciones.update { lista ->
+                        lista.map { conv ->
+                            if (conv.chatId != chatId) conv
+                            else if (rol.equals("CLIENTE", ignoreCase = true)) conv.copy(noLeidosCliente = 0)
+                            else conv.copy(noLeidosPartner = 0)
+                        }
+                    }
+                }
         }
     }
 

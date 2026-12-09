@@ -1,6 +1,7 @@
 package com.jmore.proyecto_final_2750.presentation.screens.perfil
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +62,8 @@ fun PerfilScreen(
     isDarkMode: Boolean,
     onCambiarRadio: (Float) -> Unit,
     onToggleTheme: () -> Unit,
+    onVerLocalesCerca: () -> Unit,
+    onVerMisConsultas: () -> Unit,
     onIrLogin: () -> Unit,
     onCerrarSesion: () -> Unit
 ) {
@@ -188,6 +191,7 @@ fun PerfilScreen(
             }
         }
 
+        // Tarjetas interactivas clicables
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -195,18 +199,22 @@ fun PerfilScreen(
             ResumenPerfilCard(
                 titulo = "LOCALES CERCA",
                 valor = "$localesAbiertosCerca",
-                subtitulo = "Abiertos ahora",
+                subtitulo = "Toca para ver cercanos",
                 icono = Icons.Default.Storefront,
                 colorIcono = VerdeAbierto,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onVerLocalesCerca() }
             )
             ResumenPerfilCard(
                 titulo = "MIS CONSULTAS",
                 valor = "$totalChatsActivos",
-                subtitulo = "Chats activos",
+                subtitulo = "Toca para abrir chats",
                 icono = Icons.Default.ChatBubbleOutline,
                 colorIcono = CoralPrimario,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable { onVerMisConsultas() }
             )
         }
 

@@ -15,6 +15,7 @@ data class Conversacion(
     val distancia: String = "A 350m",
     val enCamino: Boolean = false,
     val noLeidosPartner: Int = 0,
+    val noLeidosCliente: Int = 0,
     val ultimoMensaje: String = "",
     val hora: String = "",
     val mensajes: List<MensajeItem> = emptyList()

@@ -1,60 +1,66 @@
 package com.jmore.proyecto_final_2750.domain.model
 
-data class Producto(
-    val id: String = "",
-    val nombre: String,
-    val detalle: String = "",
-    val precio: Double = 0.0,
-    val stock: Int = 0
-)
-
 data class Tienda(
-    val id: String = "",
+    val id: String,
     val nombre: String,
     val categoria: String,
+    val direccion: String,
+    val distrito: String = "",
+    val modalidad: String = "",
+    val modalidadVentanilla: String = "",
+    val telefono: String = "987654321",
     val ruc: String = "",
     val dniTitular: String = "",
     val duenoNombre: String = "",
+    val correo: String = "",
+    val authProvider: String = "LOCAL",
+    val password: String = "",
     val rucVerificado: Boolean = true,
-    val direccion: String,
-    val distrito: String = "Lima",
-    val referencia: String = "",
+    val estado: String = "ABIERTO",
+    val horario: String = "24 horas",
     val distancia: String = "350 m",
+    val ultimaConfirmacion: String = "Verificado",
     val descripcion: String = "",
+    val metodosPago: List<String> = listOf("Efectivo", "Yape", "Plin"),
+    val visitasHoy: Int = 0,
     val latitud: Double = -12.1191,
     val longitud: Double = -77.0305,
-    val telefono: String = "",
-    val horario: String = "24 Horas",
-    val atencionVentanilla: Boolean = true,
-    val modalidadVentanilla: String = "Ventanilla nocturna",
-    val estado: String = "ABIERTO",
-    val metodosPago: List<String> = listOf("Yape / Plin", "Efectivo"),
-    val visitasHoy: Int = 0,
-    val calificacion: Double = 4.8,
-    val ultimaConfirmacion: String = "Confirmado recién",
     val productos: List<Producto> = emptyList()
 ) {
     val esAbierto: Boolean
         get() = estado.equals("ABIERTO", ignoreCase = true) ||
-                estado.equals("Abierto ahora", ignoreCase = true)
+                estado.contains("CIERRA", ignoreCase = true)
 
     val esCerrado: Boolean
-        get() = estado.equals("CERRADO", ignoreCase = true) ||
-                estado.equals("Cerrado", ignoreCase = true)
+        get() = !esAbierto
 
     val estadoLabel: String
         get() = when {
-            esAbierto -> "Abierto ahora"
-            esCerrado -> "Cerrado"
-            else -> "Cierra pronto"
+            estado.equals("ABIERTO", ignoreCase = true) -> "Abierto ahora"
+            estado.contains("CIERRA", ignoreCase = true) -> "Cierra pronto"
+            else -> "Cerrado"
         }
 
     val categoriaNormalizada: String
         get() = when {
-            categoria.startsWith("Farmacia", ignoreCase = true) -> "Farmacia"
-            categoria.startsWith("Minimarket", ignoreCase = true) -> "Minimarket"
-            categoria.startsWith("Comida", ignoreCase = true) -> "Comida"
-            categoria.startsWith("Grifo", ignoreCase = true) -> "Grifo"
-            else -> categoria
+            categoria.contains("farmacia", ignoreCase = true) ||
+                    categoria.contains("botica", ignoreCase = true) -> "Farmacia"
+            categoria.contains("comida", ignoreCase = true) ||
+                    categoria.contains("restaur", ignoreCase = true) ||
+                    categoria.contains("cafe", ignoreCase = true) ||
+                    categoria.contains("sanguch", ignoreCase = true) -> "Comida"
+            categoria.contains("grifo", ignoreCase = true) ||
+                    categoria.contains("auxilio", ignoreCase = true) ||
+                    categoria.contains("gasolin", ignoreCase = true) -> "Grifo"
+            else -> "Minimarket"
         }
 }
+
+data class Producto(
+    val id: String = "",
+    val nombre: String = "",
+    val detalle: String = "",
+    val precio: Double = 0.0,
+    val stock: Int = 10,
+    val disponible: Boolean = true
+)

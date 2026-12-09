@@ -1,104 +1,144 @@
 package com.jmore.proyecto_final_2750.data.remote.dto
+
+import com.google.gson.annotations.SerializedName
 import com.jmore.proyecto_final_2750.domain.model.Producto
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 
-data class ProductoDto(
-    val id: String?,
-    val nombre: String?,
-    val detalle: String?,
-    val precio: Double?,
-    val stock: Int?
-) {
-    fun toDomain() = Producto(
-        id = id.orEmpty(),
-        nombre = nombre.orEmpty(),
-        detalle = detalle.orEmpty(),
-        precio = precio ?: 0.0,
-        stock = stock ?: 0
-    )
-}
-
-data class TiendaDto(
-    val distancia: String? = null,
-    val descripcion: String? = null,
-    val atencionVentanilla: Boolean? = null,
-    val id: String?,
-    val nombre: String?,
-    val categoria: String?,
-    val ruc: String?,
-    val dniTitular: String?,
-    val duenoNombre: String?,
-    val rucVerificado: Boolean?,
-    val direccion: String?,
-    val distrito: String?,
-    val referencia: String?,
-    val latitud: Double?,
-    val longitud: Double?,
-    val telefono: String?,
-    val horario: String?,
-    val modalidadVentanilla: String?,
-    val estado: String?,
-    val metodosPago: List<String>?,
-    val visitasHoy: Int?,
-    val calificacion: Double?,
-    val ultimaConfirmacion: String?,
-    val productos: List<ProductoDto>?
-) {
-    fun toDomain() = Tienda(
-        distancia = distancia ?: "350 m",
-        descripcion = descripcion.orEmpty(),
-        atencionVentanilla = atencionVentanilla ?: true,
-        id = id.orEmpty(),
-        nombre = nombre.orEmpty(),
-        categoria = categoria.orEmpty(),
-        ruc = ruc.orEmpty(),
-        dniTitular = dniTitular.orEmpty(),
-        duenoNombre = duenoNombre.orEmpty(),
-        rucVerificado = rucVerificado ?: true,
-        direccion = direccion.orEmpty(),
-        distrito = distrito.orEmpty(),
-        referencia = referencia.orEmpty(),
-        latitud = latitud ?: -12.1191,
-        longitud = longitud ?: -77.0305,
-        telefono = telefono.orEmpty(),
-        horario = horario ?: "24 Horas",
-        modalidadVentanilla = modalidadVentanilla ?: "Ventanilla nocturna",
-        estado = estado ?: "ABIERTO",
-        metodosPago = metodosPago ?: emptyList(),
-        visitasHoy = visitasHoy ?: 0,
-        calificacion = calificacion ?: 4.8,
-        ultimaConfirmacion = ultimaConfirmacion ?: "Confirmado recién",
-        productos = productos?.map { it.toDomain() } ?: emptyList()
-    )
-}
-
-fun Producto.toDto() = ProductoDto(
-    id = id, nombre = nombre, detalle = detalle, precio = precio, stock = stock
+data class TiendasListResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: TiendasItemsWrapperDto? = null
 )
 
-fun Tienda.toDto() = TiendaDto(
-    distancia = distancia,
-    descripcion = descripcion,
-    atencionVentanilla = atencionVentanilla,
+data class TiendasItemsWrapperDto(
+    @SerializedName("items") val items: List<TiendaDto> = emptyList()
+)
+
+data class SingleTiendaResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: TiendaDto? = null
+)
+
+data class PartnerGoogleResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("registrado") val registrado: Boolean = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: TiendaDto? = null
+)
+
+data class PartnerLoginRequestDto(
+    @SerializedName("correo") val correo: String,
+    @SerializedName("ruc") val ruc: String = correo,
+    @SerializedName("password") val password: String
+)
+
+data class ProductoDto(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("nombre") val nombre: String = "",
+    @SerializedName("detalle") val detalle: String = "",
+    @SerializedName("precio") val precio: Double = 0.0,
+    @SerializedName("stock") val stock: Int? = null,
+    @SerializedName("disponible") val disponible: Boolean = true
+)
+
+data class TiendaDto(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("nombre") val nombre: String = "",
+    @SerializedName("categoria") val categoria: String = "",
+    @SerializedName("direccion") val direccion: String = "",
+    @SerializedName("distrito") val distrito: String? = "",
+    @SerializedName("modalidad") val modalidad: String? = "",
+    @SerializedName("modalidadVentanilla") val modalidadVentanilla: String? = null,
+    @SerializedName("telefono") val telefono: String? = "987654321",
+    @SerializedName("ruc") val ruc: String? = "",
+    @SerializedName("dniTitular") val dniTitular: String? = "",
+    @SerializedName("duenoNombre") val duenoNombre: String? = "",
+    @SerializedName("correo") val correo: String? = "",
+    @SerializedName("authProvider") val authProvider: String? = "LOCAL",
+    @SerializedName("password") val password: String? = null,
+    @SerializedName("rucVerificado") val rucVerificado: Boolean? = true,
+    @SerializedName("estado") val estado: String? = "ABIERTO",
+    @SerializedName("horario") val horario: String? = "24 horas",
+    @SerializedName("distancia") val distancia: String? = "350 m",
+    @SerializedName("ultimaConfirmacion") val ultimaConfirmacion: String? = "Verificado",
+    @SerializedName("descripcion") val descripcion: String? = "",
+    @SerializedName("metodosPago") val metodosPago: List<String>? = null,
+    @SerializedName("visitasHoy") val visitasHoy: Int? = 0,
+    @SerializedName("latitud") val latitud: Double? = -12.1191,
+    @SerializedName("longitud") val longitud: Double? = -77.0305,
+    @SerializedName("productos") val productos: List<ProductoDto>? = emptyList()
+)
+
+fun TiendaDto.toDomain(): Tienda = Tienda(
     id = id,
     nombre = nombre,
     categoria = categoria,
+    direccion = direccion,
+    distrito = distrito.orEmpty(),
+    modalidad = modalidad.orEmpty(),
+    modalidadVentanilla = modalidadVentanilla ?: modalidad.orEmpty(),
+    telefono = telefono.orEmpty().ifBlank { "987654321" },
+    ruc = ruc.orEmpty(),
+    dniTitular = dniTitular.orEmpty(),
+    duenoNombre = duenoNombre.orEmpty(),
+    correo = correo.orEmpty(),
+    authProvider = authProvider.orEmpty().ifBlank { "LOCAL" },
+    rucVerificado = rucVerificado ?: true,
+    estado = estado.orEmpty().ifBlank { "ABIERTO" },
+    horario = horario.orEmpty().ifBlank { "24 horas" },
+    distancia = distancia.orEmpty().ifBlank { "350 m" },
+    ultimaConfirmacion = ultimaConfirmacion.orEmpty().ifBlank { "Verificado" },
+    descripcion = descripcion.orEmpty(),
+    metodosPago = metodosPago ?: listOf("Efectivo", "Yape", "Plin"),
+    visitasHoy = visitasHoy ?: 0,
+    latitud = latitud ?: -12.1191,
+    longitud = longitud ?: -77.0305,
+    productos = productos.orEmpty().map {
+        Producto(
+            id = it.id,
+            nombre = it.nombre,
+            detalle = it.detalle,
+            precio = it.precio,
+            stock = it.stock ?: if (it.disponible) 10 else 0,
+            disponible = it.disponible
+        )
+    }
+)
+
+fun Tienda.toDto(): TiendaDto = TiendaDto(
+    id = id,
+    nombre = nombre,
+    categoria = categoria,
+    direccion = direccion,
+    distrito = distrito,
+    modalidad = modalidad,
+    modalidadVentanilla = modalidadVentanilla.ifBlank { modalidad },
+    telefono = telefono,
     ruc = ruc,
     dniTitular = dniTitular,
     duenoNombre = duenoNombre,
+    correo = correo,
+    authProvider = authProvider,
+    password = password.ifBlank { null },
     rucVerificado = rucVerificado,
-    direccion = direccion,
-    distrito = distrito,
-    referencia = referencia,
-    latitud = latitud,
-    longitud = longitud,
-    telefono = telefono,
-    horario = horario,
-    modalidadVentanilla = modalidadVentanilla,
     estado = estado,
+    horario = horario,
+    distancia = distancia,
+    ultimaConfirmacion = ultimaConfirmacion,
+    descripcion = descripcion,
     metodosPago = metodosPago,
     visitasHoy = visitasHoy,
-    calificacion = calificacion,
-    ultimaConfirmacion = ultimaConfirmacion,
-    productos = productos.map { it.toDto() }
+    latitud = latitud,
+    longitud = longitud,
+    productos = productos.map {
+        ProductoDto(
+            id = it.id,
+            nombre = it.nombre,
+            detalle = it.detalle,
+            precio = it.precio,
+            stock = it.stock,
+            disponible = it.disponible
+        )
+    }
 )

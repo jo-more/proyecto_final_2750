@@ -24,6 +24,7 @@ object RutasNav {
     fun chatTienda(id: String): String = "chat/$id"
     fun partnerChatDetalle(chatId: String): String = "partner_chat/$chatId"
 
+    fun mapaConDestino(tiendaId: String): String = "${BottomNavItem.Mapa.ruta}?destinoId=$tiendaId"
     fun getTitulo(ruta: String?): String {
         return when {
             ruta == INICIO -> "Turno 24"

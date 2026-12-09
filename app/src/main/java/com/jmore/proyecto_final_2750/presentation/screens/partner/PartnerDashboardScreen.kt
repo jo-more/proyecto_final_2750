@@ -63,7 +63,8 @@ fun PartnerDashboardScreen(
     onToggleTheme: () -> Unit,
     onCambiarEstado: (String) -> Unit,
     onIrMiTienda: () -> Unit,
-    onIrChats: () -> Unit
+    onIrChats: () -> Unit,
+    mensajesSinLeer: Int = 0
 ) {
     if (tienda == null) {
         LoadingScreen(mensaje = "Cargando panel de tu tienda...")
@@ -177,7 +178,7 @@ fun PartnerDashboardScreen(
             }
         }
 
-        // Tarjeta DISPONIBILIDAD EN VIVO (Switch + botones rápidos hacia AWS)
+        // Tarjeta DISPONIBILIDAD EN VIVO
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -412,9 +413,13 @@ fun PartnerDashboardScreen(
         item {
             AccesoRapidoCard(
                 titulo = "Bandeja de mensajes",
-                subtitulo = "Consultas de stock y clientes en camino",
+                subtitulo = if (mensajesSinLeer > 0)
+                    "Tienes $mensajesSinLeer mensaje(s) nuevo(s) de clientes"
+                else
+                    "Consultas de stock y clientes en camino",
                 icono = Icons.Default.ChatBubbleOutline,
                 colorIcono = VerdeAbierto,
+                badgeCount = mensajesSinLeer,
                 onClick = onIrChats
             )
         }
@@ -467,6 +472,7 @@ private fun AccesoRapidoCard(
     subtitulo: String,
     icono: ImageVector,
     colorIcono: Color,
+    badgeCount: Int = 0,
     onClick: () -> Unit
 ) {
     Card(
@@ -502,9 +508,27 @@ private fun AccesoRapidoCard(
                 Text(
                     text = subtitulo,
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (badgeCount > 0) CoralPrimario else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (badgeCount > 0) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 2
                 )
+            }
+            if (badgeCount > 0) {
+                Surface(
+                    shape = CircleShape,
+                    color = CoralPrimario,
+                    modifier = Modifier.size(22.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = badgeCount.toString(),
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

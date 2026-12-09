@@ -19,16 +19,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,6 +60,7 @@ import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
+import kotlinx.coroutines.delay
 
 @Composable
 fun ChatTiendaScreen(
@@ -62,19 +69,47 @@ fun ChatTiendaScreen(
     enviando: Boolean,
     onRecargar: () -> Unit,
     onEnviarMensaje: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onMarcarLeido: () -> Unit = {},
+    onOcultarChat: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val listState = rememberLazyListState()
     val nombreTienda = tienda?.nombre ?: "Local 24/7"
     val telefonoTienda = tienda?.telefono ?: "987654321"
     val mensajes = conversacion?.mensajes ?: emptyList()
+    var confirmarOcultar by remember { mutableStateOf(false) }
 
+    // Sincronización silenciosa en vivo mientras la conversación está abierta
     LaunchedEffect(tienda?.id) {
-        onRecargar()
+        while (true) {
+            onRecargar()
+            delay(4500L)
+        }
+    }
+
+    // Marcar mensajes como leídos para el cliente
+    LaunchedEffect(conversacion?.chatId, conversacion?.noLeidosCliente) {
+        if ((conversacion?.noLeidosCliente ?: 0) > 0) {
+            onMarcarLeido()
+        }
+    }
+
+    // Desplazamiento automático al mensaje más reciente
+    LaunchedEffect(mensajes.size) {
+        if (mensajes.isNotEmpty()) {
+            listState.animateScrollToItem(mensajes.lastIndex)
+        }
     }
 
     var input by remember { mutableStateOf("") }
-    val respuestasRapidas = listOf("¿Tienen stock?", "¿Aceptan Yape?", "Voy en camino (5 min)")
+    val distanciaActual = tienda?.distancia?.takeIf { it.isNotBlank() }
+    val chipEnCamino = if (distanciaActual != null) {
+        "Voy en camino (estoy a $distanciaActual)"
+    } else {
+        "Voy en camino (5 min)"
+    }
+    val respuestasRapidas = listOf("¿Tienen stock?", "¿Aceptan Yape?", chipEnCamino)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -129,11 +164,17 @@ fun ChatTiendaScreen(
                         )
                     }
                     Text(
-                        text = tienda?.estadoLabel ?: "Atendiendo ahora",
+                        text = "${tienda?.estadoLabel ?: "Atendiendo ahora"}${if (distanciaActual != null) " • $distanciaActual" else ""}",
                         fontSize = 11.sp,
                         color = VerdeAbierto,
                         fontWeight = FontWeight.SemiBold
                     )
+                }
+
+                if (conversacion != null && onOcultarChat != null) {
+                    IconButton(onClick = { confirmarOcultar = true }) {
+                        Icon(Icons.Default.DeleteOutline, contentDescription = "Eliminar chat")
+                    }
                 }
 
                 IconButton(onClick = onRecargar) {
@@ -162,6 +203,7 @@ fun ChatTiendaScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -275,5 +317,34 @@ fun ChatTiendaScreen(
                 }
             }
         }
+    }
+
+    if (confirmarOcultar && onOcultarChat != null) {
+        AlertDialog(
+            onDismissRequest = { confirmarOcultar = false },
+            title = { Text("¿Eliminar chat?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Se ocultará de tu vista, pero quedará guardado en nuestros servidores por seguridad.",
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmarOcultar = false
+                        onOcultarChat()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario)
+                ) {
+                    Text("Eliminar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarOcultar = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

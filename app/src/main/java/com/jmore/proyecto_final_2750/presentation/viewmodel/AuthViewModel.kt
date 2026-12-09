@@ -6,8 +6,6 @@ import com.jmore.proyecto_final_2750.data.local.SessionManager
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.domain.model.Usuario
 import com.jmore.proyecto_final_2750.domain.repository.AuthRepository
-import com.jmore.proyecto_final_2750.presentation.event.UiEvent
-import com.jmore.proyecto_final_2750.presentation.event.UiEventBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,12 +15,11 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: AuthRepository,
-    private val sessionManager: SessionManager,
-    private val eventBus: UiEventBus
+    private val repository: AuthRepository,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
-    private val _usuarioActual = MutableStateFlow(sessionManager.obtenerSesion())
+    private val _usuarioActual = MutableStateFlow<Usuario?>(sessionManager.obtenerSesion())
     val usuarioActual: StateFlow<Usuario?> = _usuarioActual.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
@@ -31,28 +28,20 @@ class AuthViewModel @Inject constructor(
     private val _errorAuth = MutableStateFlow<String?>(null)
     val errorAuth: StateFlow<String?> = _errorAuth.asStateFlow()
 
-    fun limpiarError() {
-        _errorAuth.value = null
-    }
+    private val _mensajeExito = MutableStateFlow<String?>(null)
+    val mensajeExito: StateFlow<String?> = _mensajeExito.asStateFlow()
 
-    fun iniciarSesion(
-        identificador: String,
-        password: String,
-        onExito: (Usuario) -> Unit
-    ) {
+    fun iniciarSesion(correo: String, clave: String, onSuccess: (Usuario) -> Unit = {}) {
         viewModelScope.launch {
             _isLoading.value = true
             _errorAuth.value = null
-            authRepository.login(identificador.trim(), password.trim())
-                .onSuccess { usuario ->
-                    sessionManager.guardarSesion(usuario)
-                    _usuarioActual.value = usuario
-                    eventBus.sendEvent(UiEvent.MostrarMensaje("Bienvenido, ${usuario.nombre.substringBefore(" ")}"))
-                    onExito(usuario)
+            repository.login(correo, clave)
+                .onSuccess { user ->
+                    sessionManager.guardarSesion(user)
+                    _usuarioActual.value = user
+                    onSuccess(user)
                 }
-                .onFailure { error ->
-                    _errorAuth.value = error.message ?: "No se pudo iniciar sesión"
-                }
+                .onFailure { _errorAuth.value = it.message }
             _isLoading.value = false
         }
     }
@@ -60,60 +49,118 @@ class AuthViewModel @Inject constructor(
     fun registrarCliente(
         nombre: String,
         correo: String,
-        password: String,
-        onExito: () -> Unit
+        clave: String,
+        telefono: String = "",
+        onSuccess: (Usuario) -> Unit = {}
     ) {
         viewModelScope.launch {
             _isLoading.value = true
             _errorAuth.value = null
-            authRepository.registrar(
-                nombre = nombre.trim(),
-                correo = correo.trim(),
-                password = password.trim(),
-                rol = "CLIENTE"
-            ).onSuccess { usuario ->
-                sessionManager.guardarSesion(usuario)
-                _usuarioActual.value = usuario
-                eventBus.sendEvent(UiEvent.MostrarMensaje("Cuenta creada en AWS"))
-                onExito()
-            }.onFailure { error ->
-                _errorAuth.value = error.message ?: "Error al crear la cuenta"
-            }
+            repository.registrar(nombre, correo, clave, telefono)
+                .onSuccess { user ->
+                    sessionManager.guardarSesion(user)
+                    _usuarioActual.value = user
+                    onSuccess(user)
+                }
+                .onFailure { _errorAuth.value = it.message }
             _isLoading.value = false
         }
     }
 
-    fun continuarComoInvitado(onExito: () -> Unit) {
+    fun loginConGoogle(correo: String, nombre: String, onSuccess: (Usuario) -> Unit = {}) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorAuth.value = null
+            repository.loginConGoogle(correo, nombre)
+                .onSuccess { user ->
+                    sessionManager.guardarSesion(user)
+                    _usuarioActual.value = user
+                    onSuccess(user)
+                }
+                .onFailure { _errorAuth.value = it.message }
+            _isLoading.value = false
+        }
+    }
+
+    fun continuarComoInvitado(onSuccess: () -> Unit = {}) {
         val invitado = Usuario(
             id = "guest",
-            nombre = "Invitado",
-            correo = "Modo exploración",
+            nombre = "Invitado Nocturno",
+            correo = "",
             rol = "CLIENTE",
             esInvitado = true
         )
         sessionManager.guardarSesion(invitado)
         _usuarioActual.value = invitado
-        onExito()
+        onSuccess()
     }
 
     fun guardarSesionPartnerLocal(tienda: Tienda) {
-        val partner = Usuario(
-            id = "partner-${tienda.id}",
+        val partnerUser = Usuario(
+            id = tienda.id,
             nombre = tienda.duenoNombre.ifBlank { tienda.nombre },
-            correo = "RUC ${tienda.ruc}",
+            correo = tienda.correo,
             telefono = tienda.telefono,
             rol = "PARTNER",
             ruc = tienda.ruc,
             tiendaId = tienda.id,
             esInvitado = false
         )
-        sessionManager.guardarSesion(partner)
-        _usuarioActual.value = partner
+        sessionManager.guardarSesion(partnerUser)
+        _usuarioActual.value = partnerUser
     }
 
-    fun cerrarSesion(onCerrado: () -> Unit) {
+    fun solicitarRecuperacion(correo: String, onCodigoEnviado: () -> Unit = {}) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorAuth.value = null
+            _mensajeExito.value = null
+            repository.solicitarRecuperacion(correo)
+                .onSuccess {
+                    _mensajeExito.value = it
+                    onCodigoEnviado()
+                }
+                .onFailure { _errorAuth.value = it.message }
+            _isLoading.value = false
+        }
+    }
+
+    fun restablecerPassword(
+        correo: String,
+        codigo: String,
+        nuevaPassword: String,
+        onRestablecido: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorAuth.value = null
+            _mensajeExito.value = null
+            repository.restablecerPassword(correo, codigo, nuevaPassword)
+                .onSuccess {
+                    _mensajeExito.value = it
+                    onRestablecido()
+                }
+                .onFailure { _errorAuth.value = it.message }
+            _isLoading.value = false
+        }
+    }
+
+    fun cerrarSesion(onComplete: () -> Unit = {}) {
         sessionManager.cerrarSesion()
         _usuarioActual.value = null
-        onCerrado()
+        onComplete()
+    }
+
+    fun setError(mensaje: String?) {
+        _errorAuth.value = mensaje
+    }
+
+    fun limpiarError() {
+        _errorAuth.value = null
+    }
+
+    fun limpiarMensajes() {
+        _errorAuth.value = null
+        _mensajeExito.value = null
     }
 }

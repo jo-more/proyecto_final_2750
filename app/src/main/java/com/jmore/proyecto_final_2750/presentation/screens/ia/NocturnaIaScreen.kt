@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,10 +42,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,12 +55,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jmore.proyecto_final_2750.data.local.GeminiAssistantHelper
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.FondoNoche
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
+import kotlinx.coroutines.launch
 
 private data class MensajeChat(
     val texto: String,
@@ -72,44 +78,52 @@ fun NocturnaIaScreen(
     onBack: () -> Unit,
     onDetalleTienda: (String) -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
     val mensajes = remember {
         mutableStateListOf(
             MensajeChat(
-                texto = "Hola. Soy tu asistente nocturno. Dime qué necesitas encontrar o solucionar a esta hora y consultaré el inventario en tiempo real de los locales abiertos.",
+                texto = "Hola. Soy Nocturna IA con Gemini. Cuéntame qué necesitas o qué urgencia tienes a esta hora y revisaré en vivo el stock de los locales abiertos.",
                 esUsuario = false
             )
         )
     }
     var input by remember { mutableStateOf("") }
-    val sugerencias = listOf("Cargador tipo C y café", "Paracetamol urgente", "Sánguche caliente", "Cables batería")
+    var pensando by remember { mutableStateOf(false) }
+
+    val sugerencias = listOf(
+        "Me duele la cabeza fuerte",
+        "Cargador tipo C y café",
+        "Algo caliente para comer",
+        "Hielo y bebidas"
+    )
+
+    LaunchedEffect(mensajes.size, pensando) {
+        if (mensajes.isNotEmpty()) {
+            listState.animateScrollToItem(mensajes.lastIndex)
+        }
+    }
 
     fun enviarConsulta(consulta: String) {
         val limpia = consulta.trim()
-        if (limpia.isEmpty()) return
+        if (limpia.isEmpty() || pensando) return
 
         mensajes.add(MensajeChat(texto = limpia, esUsuario = true))
-
-        val palabras = limpia.lowercase().split(" ").filter { it.length > 3 }
-        val coincidencia = tiendas.firstOrNull { tienda ->
-            val productosTexto = tienda.productos.joinToString(" ") { "${it.nombre} ${it.detalle}" }
-            val contenido = "${tienda.nombre} ${tienda.categoria} ${tienda.descripcion} $productosTexto".lowercase()
-            palabras.any { contenido.contains(it) }
-        } ?: tiendas.firstOrNull()
-
-        val respuestaTexto = if (coincidencia != null) {
-            "¡Resuelto! Encontré una opción abierta cerca de ti que cumple con tu pedido de madrugada:"
-        } else {
-            "Por ahora no encontré locales registrados con ese producto, pero puedes revisar el mapa 24/7."
-        }
-
-        mensajes.add(
-            MensajeChat(
-                texto = respuestaTexto,
-                esUsuario = false,
-                tiendaRecomendada = coincidencia
-            )
-        )
         input = ""
+        pensando = true
+
+        scope.launch {
+            val resultado = GeminiAssistantHelper.consultarInventarioNocturno(limpia, tiendas)
+            pensando = false
+            mensajes.add(
+                MensajeChat(
+                    texto = resultado.texto,
+                    esUsuario = false,
+                    tiendaRecomendada = resultado.tiendaRecomendada
+                )
+            )
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -163,7 +177,7 @@ fun NocturnaIaScreen(
                             color = AmarilloAlerta
                         ) {
                             Text(
-                                text = "24/7",
+                                text = "GEMINI 24/7",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = FondoNoche,
@@ -191,6 +205,7 @@ fun NocturnaIaScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -327,6 +342,33 @@ fun NocturnaIaScreen(
                     }
                 }
             }
+
+            if (pensando) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = AmarilloAlerta
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = "Consultando inventario nocturno...",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         LazyRow(
@@ -353,16 +395,20 @@ fun NocturnaIaScreen(
                 onValueChange = { input = it },
                 placeholder = { Text("Pregúntale a Nocturna IA...", fontSize = 13.sp) },
                 singleLine = true,
+                enabled = !pensando,
                 shape = RoundedCornerShape(24.dp),
                 modifier = Modifier.weight(1f)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Surface(
                 shape = CircleShape,
-                color = CoralPrimario,
+                color = if (pensando) CoralPrimario.copy(alpha = 0.5f) else CoralPrimario,
                 modifier = Modifier.size(46.dp)
             ) {
-                IconButton(onClick = { enviarConsulta(input) }) {
+                IconButton(
+                    onClick = { enviarConsulta(input) },
+                    enabled = !pensando
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Enviar",

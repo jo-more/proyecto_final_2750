@@ -57,8 +57,9 @@ import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 @Composable
 fun DetalleScreen(
     tienda: Tienda?,
-    onChatear: (String) -> Unit
-) {
+    onChatear: (String) -> Unit,
+    onComoLlegar: (String) -> Unit = {}
+){
     val context = LocalContext.current
 
     if (tienda == null) {
@@ -412,10 +413,7 @@ fun DetalleScreen(
         // Botón principal: Google Maps (Ruta Segura)
         Button(
             onClick = {
-                val uri = Uri.parse(
-                    "geo:${tienda.latitud},${tienda.longitud}?q=${Uri.encode("${tienda.nombre}, ${tienda.direccion}")}"
-                )
-                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                onComoLlegar(tienda.id)
             },
             colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
             shape = RoundedCornerShape(14.dp),

@@ -19,9 +19,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -29,7 +33,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,8 +56,11 @@ fun MisChatsScreen(
     tiendas: List<Tienda>,
     conversaciones: List<Conversacion>,
     onRecargar: () -> Unit,
-    onAbrirChat: (String) -> Unit
+    onAbrirChat: (String) -> Unit,
+    onOcultarChat: (String) -> Unit = {}
 ) {
+    var chatAEliminar by remember { mutableStateOf<Conversacion?>(null) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -84,6 +96,7 @@ fun MisChatsScreen(
             val mensajePreview = chat?.ultimoMensaje?.ifBlank { null }
                 ?: "Toca para consultar stock en ventanilla"
             val hora = chat?.hora?.ifBlank { null } ?: "24/7"
+            val noLeidos = chat?.noLeidosCliente ?: 0
 
             Card(
                 modifier = Modifier
@@ -96,7 +109,7 @@ fun MisChatsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(start = 14.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box {
@@ -166,16 +179,80 @@ fun MisChatsScreen(
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        Text(
-                            text = mensajePreview,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = mensajePreview,
+                                fontSize = 12.sp,
+                                fontWeight = if (noLeidos > 0) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (noLeidos > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            if (noLeidos > 0) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    shape = CircleShape,
+                                    color = CoralPrimario,
+                                    modifier = Modifier.size(20.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = noLeidos.toString(),
+                                            color = Color.White,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (chat != null) {
+                        IconButton(onClick = { chatAEliminar = chat }) {
+                            Icon(
+                                imageVector = Icons.Default.DeleteOutline,
+                                contentDescription = "Eliminar chat",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    chatAEliminar?.let { target ->
+        AlertDialog(
+            onDismissRequest = { chatAEliminar = null },
+            title = { Text("¿Eliminar chat de tu lista?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "Esta conversación con ${target.tiendaNombre} dejará de mostrarse en tu bandeja. Por seguridad, el historial queda respaldado ante cualquier reporte.",
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onOcultarChat(target.chatId)
+                        chatAEliminar = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario)
+                ) {
+                    Text("Eliminar", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { chatAEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }

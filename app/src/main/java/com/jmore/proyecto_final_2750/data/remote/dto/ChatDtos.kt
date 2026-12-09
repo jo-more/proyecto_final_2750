@@ -24,6 +24,7 @@ data class ConversacionDto(
     val distancia: String?,
     val enCamino: Boolean?,
     val noLeidosPartner: Int?,
+    val noLeidosCliente: Int? = 0,
     val ultimoMensaje: String?,
     val hora: String?,
     val mensajes: List<MensajeItemDto>?
@@ -37,6 +38,7 @@ data class ConversacionDto(
         distancia = distancia ?: "A 350m",
         enCamino = enCamino ?: false,
         noLeidosPartner = noLeidosPartner ?: 0,
+        noLeidosCliente = noLeidosCliente ?: 0,
         ultimoMensaje = ultimoMensaje.orEmpty(),
         hora = hora.orEmpty(),
         mensajes = mensajes?.map { it.toDomain() } ?: emptyList()
@@ -55,6 +57,11 @@ data class EnviarMensajeRequestDto(
     val clienteNombre: String = "",
     val emisor: String,
     val texto: String
+)
+
+data class AccionChatRequestDto(
+    val chatId: String,
+    val rol: String
 )
 
 data class SingleChatResponseDto(

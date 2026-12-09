@@ -35,12 +35,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val sesionGuardada = sessionManager.obtenerSesion()
-        val destinoInicial = when {
-            sesionGuardada == null -> RutasNav.BIENVENIDA
-            sesionGuardada.rol == "PARTNER" -> RutasNav.PARTNER_INICIO
-            else -> RutasNav.INICIO
-        }
+        // Por seguridad, cada vez que la app se inicia desde cero solicita autenticación
+        sessionManager.cerrarSesion()
 
         setContent {
             var isDarkMode by remember { mutableStateOf(sessionManager.isDarkMode()) }
@@ -66,7 +62,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         AppNavigation(
                             navController = navController,
-                            startDestination = destinoInicial,
+                            startDestination = RutasNav.BIENVENIDA,
                             isDarkMode = isDarkMode,
                             onToggleTheme = toggleTheme
                         )

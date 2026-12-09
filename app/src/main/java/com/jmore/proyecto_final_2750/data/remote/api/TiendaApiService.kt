@@ -1,9 +1,14 @@
 package com.jmore.proyecto_final_2750.data.remote.api
 
-import com.jmore.proyecto_final_2750.data.remote.dto.ApiResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.BasicResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.GoogleAuthRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.PartnerGoogleResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.PartnerLoginRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RecuperarRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RestablecerRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.SingleTiendaResponseDto
 import com.jmore.proyecto_final_2750.data.remote.dto.TiendaDto
-import com.jmore.proyecto_final_2750.data.remote.dto.TiendasDataDto
-import retrofit2.Response
+import com.jmore.proyecto_final_2750.data.remote.dto.TiendasListResponseDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -12,22 +17,27 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface TiendaApiService {
-
     @GET("tiendas")
-    suspend fun getTiendas(): ApiResponseDto<TiendasDataDto>
-
-    @GET("tiendas/{id}")
-    suspend fun getTiendaById(@Path("id") id: String): ApiResponseDto<TiendaDto>
+    suspend fun getTiendas(): TiendasListResponseDto
 
     @POST("tiendas")
-    suspend fun crearTienda(@Body tienda: TiendaDto): ApiResponseDto<TiendaDto>
+    suspend fun registrarTienda(@Body tienda: TiendaDto): SingleTiendaResponseDto
 
     @PUT("tiendas/{id}")
-    suspend fun actualizarTienda(
-        @Path("id") id: String,
-        @Body tienda: TiendaDto
-    ): ApiResponseDto<TiendaDto>
+    suspend fun actualizarTienda(@Path("id") id: String, @Body tienda: TiendaDto): SingleTiendaResponseDto
 
     @DELETE("tiendas/{id}")
-    suspend fun eliminarTienda(@Path("id") id: String): Response<Unit>
+    suspend fun eliminarTienda(@Path("id") id: String): BasicResponseDto
+
+    @POST("tiendas/login")
+    suspend fun loginPartner(@Body request: PartnerLoginRequestDto): SingleTiendaResponseDto
+
+    @POST("tiendas/google")
+    suspend fun loginPartnerConGoogle(@Body request: GoogleAuthRequestDto): PartnerGoogleResponseDto
+
+    @POST("tiendas/recuperar")
+    suspend fun solicitarRecuperacionPartner(@Body request: RecuperarRequestDto): BasicResponseDto
+
+    @POST("tiendas/restablecer")
+    suspend fun restablecerPasswordPartner(@Body request: RestablecerRequestDto): BasicResponseDto
 }

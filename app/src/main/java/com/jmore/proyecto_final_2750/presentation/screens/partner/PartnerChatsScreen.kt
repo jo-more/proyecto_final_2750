@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,8 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
-import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
+import kotlinx.coroutines.delay
 
 @Composable
 fun PartnerChatsScreen(
@@ -66,7 +67,10 @@ fun PartnerChatsScreen(
     var filtroSeleccionado by remember { mutableStateOf("Todos") }
 
     LaunchedEffect(Unit) {
-        onRecargar()
+        while (true) {
+            onRecargar()
+            delay(6000L)
+        }
     }
 
     val filtradas = conversaciones.filter {
@@ -286,11 +290,21 @@ fun PartnerChatDetalleScreen(
     onEnviarRespuesta: (String) -> Unit,
     onBack: () -> Unit
 ) {
+    val listState = rememberLazyListState()
     val nombreCliente = conversacion?.clienteNombre ?: "Cliente"
     val mensajes = conversacion?.mensajes ?: emptyList()
 
     LaunchedEffect(conversacion?.chatId) {
-        onRecargar()
+        while (true) {
+            onRecargar()
+            delay(4500L)
+        }
+    }
+
+    LaunchedEffect(mensajes.size) {
+        if (mensajes.isNotEmpty()) {
+            listState.animateScrollToItem(mensajes.lastIndex)
+        }
     }
 
     var input by remember { mutableStateOf("") }
@@ -344,6 +358,7 @@ fun PartnerChatDetalleScreen(
         }
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),

@@ -68,7 +68,7 @@ fun BienvenidaScreen(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "SERVICIO NOCTURNO ACTIVO",
+                text = "SERVICIO SIEMPRE ACTIVO",
                 color = VerdeAbierto,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -99,7 +99,7 @@ fun BienvenidaScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "\"TU GUÍA SEGURA Y VERIFICADA EN LA MADRUGADA\"",
+            text = "\"TU GUÍA SEGURA Y VERIFICADA \"",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -126,7 +126,7 @@ fun BienvenidaScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Locales abiertos con atención por ventanilla",
+                    text = "Locales abiertos con atención por chat",
                     color = Color(0xFF00695C),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold

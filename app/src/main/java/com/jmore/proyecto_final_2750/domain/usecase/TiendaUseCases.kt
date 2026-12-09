@@ -13,7 +13,7 @@ class GetTiendasUseCase @Inject constructor(
 class CrearTiendaUseCase @Inject constructor(
     private val repository: TiendaRepository
 ) {
-    suspend operator fun invoke(tienda: Tienda): Result<Tienda> = repository.crearTienda(tienda)
+    suspend operator fun invoke(tienda: Tienda): Result<Tienda> = repository.registrarTienda(tienda)
 }
 
 class ActualizarTiendaUseCase @Inject constructor(

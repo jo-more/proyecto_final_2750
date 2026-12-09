@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,7 +20,8 @@ import kotlin.coroutines.resume
 data class UbicacionActual(
     val latitud: Double,
     val longitud: Double,
-    val distritoTexto: String
+    val distritoTexto: String,
+    val direccionCompleta: String = ""
 )
 
 @Singleton
@@ -31,53 +33,111 @@ class LocationHelper @Inject constructor(
     @SuppressLint("MissingPermission")
     suspend fun obtenerUbicacionActual(): UbicacionActual {
         val location = obtenerCoordenadas()
-        val lat = location?.latitude ?: -12.1191
-        val lng = location?.longitude ?: -77.0305
-        val distrito = obtenerNombreDistrito(lat, lng)
+        val coordsValidasEnPeru = location != null && estaEnPeru(location.latitude, location.longitude)
+
+        val lat = if (coordsValidasEnPeru) location!!.latitude else -12.1191
+        val lng = if (coordsValidasEnPeru) location!!.longitude else -77.0305
+        val (distrito, direccion) = obtenerDetallesGeocoder(lat, lng)
 
         return UbicacionActual(
             latitud = lat,
             longitud = lng,
-            distritoTexto = distrito
+            distritoTexto = distrito,
+            direccionCompleta = direccion
         )
+    }
+
+    suspend fun obtenerDetallesPorCoordenadas(lat: Double, lng: Double): UbicacionActual {
+        val (distrito, direccion) = obtenerDetallesGeocoder(lat, lng)
+        return UbicacionActual(
+            latitud = lat,
+            longitud = lng,
+            distritoTexto = distrito,
+            direccionCompleta = direccion
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    suspend fun buscarCoordenadasPorDireccion(consulta: String): UbicacionActual? =
+        withContext(Dispatchers.IO) {
+            try {
+                val geocoder = Geocoder(context, Locale("es", "PE"))
+                val textoBusqueda = if (consulta.contains("peru", ignoreCase = true) ||
+                    consulta.contains("lima", ignoreCase = true)
+                ) {
+                    consulta
+                } else {
+                    "$consulta, Lima, Peru"
+                }
+
+                val resultados = geocoder.getFromLocationName(textoBusqueda, 1)
+                val dir = resultados?.firstOrNull() ?: return@withContext null
+                val lat = dir.latitude
+                val lng = dir.longitude
+                val (distrito, direccion) = obtenerDetallesGeocoder(lat, lng)
+
+                UbicacionActual(
+                    latitud = lat,
+                    longitud = lng,
+                    distritoTexto = distrito,
+                    direccionCompleta = consulta.trim().ifBlank { direccion }
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+    private fun estaEnPeru(lat: Double, lng: Double): Boolean {
+        return lat in -18.5..0.0 && lng in -81.5..-68.5
     }
 
     @SuppressLint("MissingPermission")
     private suspend fun obtenerCoordenadas(): Location? {
-        val ultima = suspendCancellableCoroutine<Location?> { cont ->
-            fusedClient.lastLocation
-                .addOnSuccessListener { loc -> cont.resume(loc) }
-                .addOnFailureListener { cont.resume(null) }
+        val fresca = withTimeoutOrNull(4000L) {
+            suspendCancellableCoroutine<Location?> { cont ->
+                val cts = CancellationTokenSource()
+                fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
+                    .addOnSuccessListener { loc -> if (cont.isActive) cont.resume(loc) }
+                    .addOnFailureListener { if (cont.isActive) cont.resume(null) }
+                cont.invokeOnCancellation { cts.cancel() }
+            }
         }
-        if (ultima != null) return ultima
+        if (fresca != null) return fresca
 
         return suspendCancellableCoroutine { cont ->
-            val cts = CancellationTokenSource()
-            fusedClient.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, cts.token)
-                .addOnSuccessListener { loc -> cont.resume(loc) }
-                .addOnFailureListener { cont.resume(null) }
-            cont.invokeOnCancellation { cts.cancel() }
+            fusedClient.lastLocation
+                .addOnSuccessListener { loc -> if (cont.isActive) cont.resume(loc) }
+                .addOnFailureListener { if (cont.isActive) cont.resume(null) }
         }
     }
 
     @Suppress("DEPRECATION")
-    private suspend fun obtenerNombreDistrito(lat: Double, lng: Double): String =
+    private suspend fun obtenerDetallesGeocoder(lat: Double, lng: Double): Pair<String, String> =
         withContext(Dispatchers.IO) {
             try {
                 val geocoder = Geocoder(context, Locale("es", "PE"))
                 val direcciones = geocoder.getFromLocation(lat, lng, 1)
                 val dir = direcciones?.firstOrNull()
-                val distrito = dir?.subLocality ?: dir?.locality
+                val distrito = dir?.subLocality ?: dir?.locality ?: "Miraflores"
                 val ciudad = dir?.adminArea ?: "Lima"
+                val calle = dir?.thoroughfare.orEmpty()
+                val numero = dir?.subThoroughfare.orEmpty()
 
-                when {
-                    !distrito.isNullOrBlank() && !distrito.equals(ciudad, ignoreCase = true) ->
-                        "$distrito, $ciudad"
-                    !distrito.isNullOrBlank() -> distrito
-                    else -> "Lima, Perú"
+                val distritoFormateado = if (!distrito.equals(ciudad, ignoreCase = true)) {
+                    "$distrito, $ciudad"
+                } else {
+                    distrito
                 }
+
+                val direccionCalle = when {
+                    calle.isNotBlank() && numero.isNotBlank() -> "$calle $numero, $distrito"
+                    calle.isNotBlank() -> "$calle, $distrito"
+                    else -> dir?.getAddressLine(0)?.substringBefore(",") ?: "Av. Principal, $distrito"
+                }
+
+                Pair(distritoFormateado, direccionCalle)
             } catch (_: Exception) {
-                "Lima, Perú"
+                Pair("Miraflores, Lima", "Av. José Larco 450, Miraflores")
             }
         }
 

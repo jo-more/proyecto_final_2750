@@ -1,46 +1,58 @@
 package com.jmore.proyecto_final_2750.data.remote.dto
 
+import com.google.gson.annotations.SerializedName
 import com.jmore.proyecto_final_2750.domain.model.Usuario
 
 data class LoginRequestDto(
-    val identificador: String,
-    val password: String
+    @SerializedName("correo") val correo: String,
+    @SerializedName("password") val password: String
 )
 
 data class RegistroRequestDto(
-    val nombre: String,
-    val correo: String,
-    val password: String,
-    val telefono: String = "",
-    val rol: String = "CLIENTE",
-    val ruc: String = "",
-    val tiendaId: String = ""
+    @SerializedName("nombre") val nombre: String,
+    @SerializedName("correo") val correo: String,
+    @SerializedName("password") val password: String,
+    @SerializedName("telefono") val telefono: String = ""
+)
+
+data class GoogleAuthRequestDto(
+    @SerializedName("correo") val correo: String,
+    @SerializedName("nombre") val nombre: String
+)
+
+data class RecuperarRequestDto(
+    @SerializedName("correo") val correo: String
+)
+
+data class RestablecerRequestDto(
+    @SerializedName("correo") val correo: String,
+    @SerializedName("codigo") val codigo: String,
+    @SerializedName("nuevaPassword") val nuevaPassword: String
+)
+
+data class AuthResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("message") val message: String? = null,
+    @SerializedName("data") val data: UsuarioDto? = null
+)
+
+data class BasicResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("message") val message: String? = null
 )
 
 data class UsuarioDto(
-    val id: String?,
-    val nombre: String?,
-    val correo: String?,
-    val telefono: String?,
-    val rol: String?,
-    val ruc: String?,
-    val tiendaId: String?
-) {
-    fun toDomain() = Usuario(
-        id = id.orEmpty(),
-        nombre = nombre.orEmpty(),
-        correo = correo.orEmpty(),
-        telefono = telefono.orEmpty(),
-        rol = rol ?: "CLIENTE",
-        ruc = ruc.orEmpty(),
-        tiendaId = tiendaId.orEmpty(),
-        esInvitado = false
-    )
-}
+    @SerializedName("id") val id: String = "",
+    @SerializedName("nombre") val nombre: String = "",
+    @SerializedName("correo") val correo: String = "",
+    @SerializedName("telefono") val telefono: String? = "",
+    @SerializedName("rol") val rol: String? = "CLIENTE"
+)
 
-data class AuthResponseDto(
-    val success: Boolean,
-    val message: String? = null,
-    val data: UsuarioDto? = null,
-    val timestamp: String? = null
+fun UsuarioDto.toDomain(): Usuario = Usuario(
+    id = id,
+    nombre = nombre,
+    correo = correo,
+    telefono = telefono.orEmpty(),
+    rol = rol.orEmpty().ifBlank { "CLIENTE" }
 )

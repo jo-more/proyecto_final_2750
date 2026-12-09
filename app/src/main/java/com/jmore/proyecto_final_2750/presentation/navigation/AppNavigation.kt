@@ -1,13 +1,16 @@
 package com.jmore.proyecto_final_2750.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.jmore.proyecto_final_2750.presentation.screens.bienvenida.BienvenidaScreen
 import com.jmore.proyecto_final_2750.presentation.screens.chat.ChatTiendaScreen
 import com.jmore.proyecto_final_2750.presentation.screens.chat.MisChatsScreen
@@ -39,6 +42,7 @@ fun AppNavigation(
 ) {
     val tiendas by tiendaViewModel.tiendas.collectAsState()
     val isLoadingTiendas by tiendaViewModel.isLoading.collectAsState()
+    val errorPartner by tiendaViewModel.errorPartner.collectAsState()
     val tiendaPartnerId by tiendaViewModel.tiendaPartnerId.collectAsState()
     val ubicacionUsuario by tiendaViewModel.ubicacionUsuario.collectAsState()
     val radioKm by tiendaViewModel.radioKm.collectAsState()
@@ -97,6 +101,13 @@ fun AppNavigation(
                             popUpTo(0) { inclusive = true }
                         }
                     }
+                },
+                authViewModel = authViewModel,
+                onGoogleLoginSuccess = { usuario ->
+                    val destino = if (usuario.rol == "PARTNER") RutasNav.PARTNER_INICIO else RutasNav.INICIO
+                    navController.navigate(destino) {
+                        popUpTo(0) { inclusive = true }
+                    }
                 }
             )
         }
@@ -119,14 +130,25 @@ fun AppNavigation(
             )
         }
 
-        composable(BottomNavItem.Mapa.ruta) {
+        composable(
+            route = "${BottomNavItem.Mapa.ruta}?destinoId={destinoId}",
+            arguments = listOf(
+                navArgument("destinoId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) { backStackEntry ->
+            val destinoId = backStackEntry.arguments?.getString("destinoId")
             MapaScreen(
                 tiendas = tiendas,
                 ubicacionUsuario = ubicacionUsuario,
+                tiendaDestinoInicialId = destinoId,
+                routeHelper = tiendaViewModel.routeHelper,
                 isDarkMode = isDarkMode,
                 onSolicitarGps = { tiendaViewModel.actualizarUbicacionGps() },
                 onToggleTheme = onToggleTheme,
-                onAbrirIa = { navController.navigate(BottomNavItem.IA.ruta) },
                 onDetalleTienda = { id ->
                     navController.navigate(BottomNavItem.Detalle.passId(id))
                 }
@@ -147,12 +169,18 @@ fun AppNavigation(
 
         composable(BottomNavItem.MisChats.ruta) {
             val idCliente = usuarioActual?.id?.takeIf { it.isNotBlank() && it != "guest" } ?: "user-cliente-01"
+            LaunchedEffect(Unit) {
+                chatViewModel.cargarChats("CLIENTE")
+            }
             MisChatsScreen(
                 tiendas = tiendas,
                 conversaciones = conversaciones.filter { it.clienteId == idCliente },
-                onRecargar = { chatViewModel.cargarChats() },
+                onRecargar = { chatViewModel.cargarChats("CLIENTE") },
                 onAbrirChat = { tiendaId ->
                     navController.navigate(RutasNav.chatTienda(tiendaId))
+                },
+                onOcultarChat = { chatId ->
+                    chatViewModel.ocultarChat(chatId, "CLIENTE")
                 }
             )
         }
@@ -168,13 +196,23 @@ fun AppNavigation(
                 tienda = tienda,
                 conversacion = conv,
                 enviando = enviandoChat,
-                onRecargar = { chatViewModel.cargarChats() },
+                onRecargar = { chatViewModel.cargarChats("CLIENTE") },
                 onEnviarMensaje = { texto ->
                     if (tienda != null) {
                         chatViewModel.enviarMensajeCliente(tienda, idCliente, nombreCliente, texto)
                     }
                 },
-                onBack = { navController.popBackStack() }
+                onBack = { navController.popBackStack() },
+                onMarcarLeido = {
+                    conv?.let { chatViewModel.marcarLeido(it.chatId, "CLIENTE") }
+                },
+                onOcultarChat = conv?.let { c ->
+                    {
+                        chatViewModel.ocultarChat(c.chatId, "CLIENTE") {
+                            navController.popBackStack()
+                        }
+                    }
+                }
             )
         }
 
@@ -186,6 +224,9 @@ fun AppNavigation(
                 tienda = tienda,
                 onChatear = { tiendaId ->
                     navController.navigate(RutasNav.chatTienda(tiendaId))
+                },
+                onComoLlegar = { tiendaId ->
+                    navController.navigate(RutasNav.mapaConDestino(tiendaId))
                 }
             )
         }
@@ -203,6 +244,12 @@ fun AppNavigation(
                 isDarkMode = isDarkMode,
                 onCambiarRadio = { tiendaViewModel.cambiarRadioKm(it) },
                 onToggleTheme = onToggleTheme,
+                onVerLocalesCerca = {
+                    navController.navigate(BottomNavItem.Inicio.ruta) { launchSingleTop = true }
+                },
+                onVerMisConsultas = {
+                    navController.navigate(BottomNavItem.MisChats.ruta) { launchSingleTop = true }
+                },
                 onIrLogin = { navController.navigate(RutasNav.LOGIN) },
                 onCerrarSesion = {
                     authViewModel.cerrarSesion {
@@ -218,28 +265,32 @@ fun AppNavigation(
         composable(RutasNav.PARTNER_LOGIN) {
             PartnerLoginScreen(
                 isLoading = isLoadingTiendas,
+                errorMensaje = errorPartner,
+                ubicacionActual = ubicacionUsuario,
                 isDarkMode = isDarkMode,
                 onToggleTheme = onToggleTheme,
                 onBack = { navController.popBackStack() },
-                onIniciarSesion = { ruc ->
-                    tiendaViewModel.iniciarSesionPartner(ruc)
-                    val encontrada = tiendas.find {
-                        it.ruc.equals(ruc.trim(), ignoreCase = true) ||
-                                it.nombre.contains(ruc.trim(), ignoreCase = true)
-                    } ?: tiendas.find { it.id == "tienda-02" } ?: tiendas.firstOrNull()
-                    if (encontrada != null) {
-                        authViewModel.guardarSesionPartnerLocal(encontrada)
+                onLimpiarError = { tiendaViewModel.limpiarErrorPartner() },
+                onObtenerUbicacionGps = { tiendaViewModel.actualizarUbicacionGps() },
+                onIniciarSesion = { ruc, password, _ ->
+                    tiendaViewModel.iniciarSesionPartner(ruc, password) { tiendaVerificada ->
+                        authViewModel.guardarSesionPartnerLocal(tiendaVerificada)
+                        navController.navigate(RutasNav.PARTNER_INICIO) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 },
-                onRegistrarNegocio = { nuevaTienda, onExito ->
-                    tiendaViewModel.registrarNegocioPartner(nuevaTienda) {
-                        val recienCreada = tiendaViewModel.obtenerPorId(tiendaViewModel.tiendaPartnerId.value)
-                            ?: nuevaTienda
-                        authViewModel.guardarSesionPartnerLocal(recienCreada)
-                        onExito()
+                onRegistrarNegocio = { nuevaTienda, _ ->
+                    tiendaViewModel.registrarNegocioPartner(nuevaTienda) { guardada ->
+                        authViewModel.guardarSesionPartnerLocal(guardada)
+                        navController.navigate(RutasNav.PARTNER_INICIO) {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 },
-                onIrAlPanel = {
+                tiendaViewModel = tiendaViewModel,
+                onGooglePartnerSuccess = { tiendaVerificada ->
+                    authViewModel.guardarSesionPartnerLocal(tiendaVerificada)
                     navController.navigate(RutasNav.PARTNER_INICIO) {
                         popUpTo(0) { inclusive = true }
                     }
@@ -248,6 +299,10 @@ fun AppNavigation(
         }
 
         composable(RutasNav.PARTNER_INICIO) {
+            val sinLeerPartner = conversaciones
+                .filter { tiendaPartner == null || it.tiendaId == tiendaPartner.id }
+                .sumOf { it.noLeidosPartner }
+
             PartnerDashboardScreen(
                 tienda = tiendaPartner,
                 isLoading = isLoadingTiendas,
@@ -261,7 +316,8 @@ fun AppNavigation(
                 },
                 onIrChats = {
                     navController.navigate(RutasNav.PARTNER_CHATS) { launchSingleTop = true }
-                }
+                },
+                mensajesSinLeer = sinLeerPartner
             )
         }
 
@@ -280,12 +336,15 @@ fun AppNavigation(
         }
 
         composable(RutasNav.PARTNER_CHATS) {
+            LaunchedEffect(Unit) {
+                chatViewModel.cargarChats("PARTNER")
+            }
             val chatsTienda = conversaciones.filter {
                 tiendaPartner == null || it.tiendaId == tiendaPartner.id
             }
             PartnerChatsScreen(
                 conversaciones = chatsTienda,
-                onRecargar = { chatViewModel.cargarChats() },
+                onRecargar = { chatViewModel.cargarChats("PARTNER") },
                 onRespuestaRapida = { chatId, texto ->
                     chatViewModel.enviarMensajePartner(chatId, texto)
                 },
@@ -301,7 +360,7 @@ fun AppNavigation(
             PartnerChatDetalleScreen(
                 conversacion = conv,
                 enviando = enviandoChat,
-                onRecargar = { chatViewModel.cargarChats() },
+                onRecargar = { chatViewModel.cargarChats("PARTNER") },
                 onEnviarRespuesta = { texto ->
                     chatViewModel.enviarMensajePartner(chatId, texto)
                 },

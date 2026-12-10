@@ -1,6 +1,7 @@
 package com.jmore.proyecto_final_2750.domain.model
 
 data class Tienda(
+    val fotoUrl: String = "",
     val id: String,
     val nombre: String,
     val categoria: String,
@@ -57,6 +58,7 @@ data class Tienda(
 }
 
 data class Producto(
+    val fotoUrl: String = "",
     val id: String = "",
     val nombre: String = "",
     val detalle: String = "",

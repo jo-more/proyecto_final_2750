@@ -87,18 +87,25 @@ fun TiendaItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = CoralPrimario.copy(alpha = 0.12f),
-                    modifier = Modifier.size(52.dp)
+                ImagenONull(
+                    fotoUrl = tienda.fotoUrl,
+                    contentDescription = tienda.nombre,
+                    modifier = Modifier.size(52.dp),
+                    esquinas = 12.dp
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = iconoCategoria,
-                            contentDescription = tienda.categoriaNormalizada,
-                            tint = CoralPrimario,
-                            modifier = Modifier.size(28.dp)
-                        )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = CoralPrimario.copy(alpha = 0.12f),
+                        modifier = Modifier.size(52.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = iconoCategoria,
+                                contentDescription = tienda.categoriaNormalizada,
+                                tint = CoralPrimario,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
                     }
                 }
 

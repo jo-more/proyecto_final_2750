@@ -18,7 +18,7 @@ sealed class BottomNavItem(val ruta: String, val titulo: String, val icono: Imag
     object MisChats : BottomNavItem(RutasNav.MIS_CHATS, "Mis Chats", Icons.Outlined.ChatBubbleOutline)
     object Perfil : BottomNavItem(RutasNav.PERFIL, "Mi Perfil", Icons.Outlined.Person)
 
-    // Pestañas Partner (4)
+    // Pestañas de la tienda (4)
     object PartnerInicio : BottomNavItem(RutasNav.PARTNER_INICIO, "Inicio", Icons.Outlined.Storefront)
     object PartnerChats : BottomNavItem(RutasNav.PARTNER_CHATS, "Chats", Icons.Outlined.ChatBubbleOutline)
     object PartnerMiTienda : BottomNavItem(RutasNav.PARTNER_MI_TIENDA, "Mi Tienda", Icons.Outlined.Store)

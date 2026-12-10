@@ -1,7 +1,5 @@
 package com.jmore.proyecto_final_2750.presentation.screens.detalle
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,16 +40,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.presentation.common.ImagenONull
 import com.jmore.proyecto_final_2750.ui.theme.AmarilloAlerta
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -59,9 +58,7 @@ fun DetalleScreen(
     tienda: Tienda?,
     onChatear: (String) -> Unit,
     onComoLlegar: (String) -> Unit = {}
-){
-    val context = LocalContext.current
-
+) {
     if (tienda == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
@@ -85,18 +82,29 @@ fun DetalleScreen(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = CoralPrimario.copy(alpha = 0.14f),
-            modifier = Modifier.size(86.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.Default.Storefront,
-                    contentDescription = null,
-                    tint = CoralPrimario,
-                    modifier = Modifier.size(44.dp)
-                )
+        if (tienda.fotoUrl.isNotBlank()) {
+            ImagenONull(
+                fotoUrl = tienda.fotoUrl,
+                contentDescription = tienda.nombre,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+                esquinas = 20.dp
+            ) {}
+        } else {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = CoralPrimario.copy(alpha = 0.14f),
+                modifier = Modifier.size(86.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Storefront,
+                        contentDescription = null,
+                        tint = CoralPrimario,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
             }
         }
 
@@ -342,6 +350,16 @@ fun DetalleScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            if (prod.fotoUrl.isNotBlank()) {
+                                ImagenONull(
+                                    fotoUrl = prod.fotoUrl,
+                                    contentDescription = prod.nombre,
+                                    modifier = Modifier.size(52.dp),
+                                    esquinas = 10.dp
+                                ) {}
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
+
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = prod.nombre,
@@ -373,7 +391,7 @@ fun DetalleScreen(
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "S/ ${String.format("%.2f", prod.precio)}",
+                                    text = "S/ ${String.format(Locale.US, "%.2f", prod.precio)}",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -412,9 +430,7 @@ fun DetalleScreen(
 
         // Botón principal: Google Maps (Ruta Segura)
         Button(
-            onClick = {
-                onComoLlegar(tienda.id)
-            },
+            onClick = { onComoLlegar(tienda.id) },
             colors = ButtonDefaults.buttonColors(containerColor = CoralPrimario),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier

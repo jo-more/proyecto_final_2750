@@ -39,7 +39,8 @@ data class ProductoDto(
     @SerializedName("detalle") val detalle: String = "",
     @SerializedName("precio") val precio: Double = 0.0,
     @SerializedName("stock") val stock: Int? = null,
-    @SerializedName("disponible") val disponible: Boolean = true
+    @SerializedName("disponible") val disponible: Boolean = true,
+    @SerializedName("fotoUrl") val fotoUrl: String? = null
 )
 
 data class TiendaDto(
@@ -63,6 +64,7 @@ data class TiendaDto(
     @SerializedName("distancia") val distancia: String? = "350 m",
     @SerializedName("ultimaConfirmacion") val ultimaConfirmacion: String? = "Verificado",
     @SerializedName("descripcion") val descripcion: String? = "",
+    @SerializedName("fotoUrl") val fotoUrl: String? = null,
     @SerializedName("metodosPago") val metodosPago: List<String>? = null,
     @SerializedName("visitasHoy") val visitasHoy: Int? = 0,
     @SerializedName("latitud") val latitud: Double? = -12.1191,
@@ -90,6 +92,7 @@ fun TiendaDto.toDomain(): Tienda = Tienda(
     distancia = distancia.orEmpty().ifBlank { "350 m" },
     ultimaConfirmacion = ultimaConfirmacion.orEmpty().ifBlank { "Verificado" },
     descripcion = descripcion.orEmpty(),
+    fotoUrl = fotoUrl.orEmpty(),
     metodosPago = metodosPago ?: listOf("Efectivo", "Yape", "Plin"),
     visitasHoy = visitasHoy ?: 0,
     latitud = latitud ?: -12.1191,
@@ -101,7 +104,8 @@ fun TiendaDto.toDomain(): Tienda = Tienda(
             detalle = it.detalle,
             precio = it.precio,
             stock = it.stock ?: if (it.disponible) 10 else 0,
-            disponible = it.disponible
+            disponible = it.disponible,
+            fotoUrl = it.fotoUrl.orEmpty()
         )
     }
 )
@@ -127,6 +131,7 @@ fun Tienda.toDto(): TiendaDto = TiendaDto(
     distancia = distancia,
     ultimaConfirmacion = ultimaConfirmacion,
     descripcion = descripcion,
+    fotoUrl = fotoUrl,
     metodosPago = metodosPago,
     visitasHoy = visitasHoy,
     latitud = latitud,
@@ -138,7 +143,19 @@ fun Tienda.toDto(): TiendaDto = TiendaDto(
             detalle = it.detalle,
             precio = it.precio,
             stock = it.stock,
-            disponible = it.disponible
+            disponible = it.disponible,
+            fotoUrl = it.fotoUrl
         )
     }
+)
+
+data class UploadImagenRequestDto(
+    @SerializedName("imagenBase64") val imagenBase64: String,
+    @SerializedName("carpeta") val carpeta: String = "general"
+)
+
+data class UploadImagenResponseDto(
+    @SerializedName("success") val success: Boolean = false,
+    @SerializedName("url") val url: String? = null,
+    @SerializedName("message") val message: String? = null
 )

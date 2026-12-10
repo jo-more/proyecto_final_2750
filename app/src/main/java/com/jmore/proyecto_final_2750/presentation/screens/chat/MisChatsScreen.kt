@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.presentation.common.ImagenONull
+import com.jmore.proyecto_final_2750.presentation.common.resumenUltimoMensaje
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 
@@ -93,7 +95,7 @@ fun MisChatsScreen(
 
         items(tiendas, key = { it.id }) { tienda ->
             val chat = conversaciones.find { it.tiendaId == tienda.id }
-            val mensajePreview = chat?.ultimoMensaje?.ifBlank { null }
+            val mensajePreview = chat?.ultimoMensaje?.ifBlank { null }?.resumenUltimoMensaje()
                 ?: "Toca para consultar stock en ventanilla"
             val hora = chat?.hora?.ifBlank { null } ?: "24/7"
             val noLeidos = chat?.noLeidosCliente ?: 0
@@ -113,18 +115,25 @@ fun MisChatsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box {
-                        Surface(
-                            shape = CircleShape,
-                            color = CoralPrimario.copy(alpha = 0.14f),
-                            modifier = Modifier.size(50.dp)
+                        ImagenONull(
+                            fotoUrl = tienda.fotoUrl,
+                            contentDescription = tienda.nombre,
+                            modifier = Modifier.size(50.dp),
+                            esquinas = 25.dp
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Storefront,
-                                    contentDescription = null,
-                                    tint = CoralPrimario,
-                                    modifier = Modifier.size(26.dp)
-                                )
+                            Surface(
+                                shape = CircleShape,
+                                color = CoralPrimario.copy(alpha = 0.14f),
+                                modifier = Modifier.size(50.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Storefront,
+                                        contentDescription = null,
+                                        tint = CoralPrimario,
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
                             }
                         }
                         if (tienda.esAbierto) {

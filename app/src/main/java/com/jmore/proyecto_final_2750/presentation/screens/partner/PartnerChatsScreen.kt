@@ -1,5 +1,8 @@
 package com.jmore.proyecto_final_2750.presentation.screens.partner
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,12 +28,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.NearMe
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -44,17 +51,32 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.jmore.proyecto_final_2750.data.local.ImageUploadHelper
 import com.jmore.proyecto_final_2750.domain.model.Conversacion
+import com.jmore.proyecto_final_2750.presentation.common.PREFIJO_IMG_CHAT
+import com.jmore.proyecto_final_2750.presentation.common.esMensajeImagen
+import com.jmore.proyecto_final_2750.presentation.common.extraerUrlImagenChat
+import com.jmore.proyecto_final_2750.presentation.common.resumenUltimoMensaje
+import com.jmore.proyecto_final_2750.presentation.viewmodel.TiendaViewModel
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun PartnerChatsScreen(
@@ -209,7 +231,7 @@ fun PartnerChatsScreen(
                             Spacer(modifier = Modifier.height(4.dp))
 
                             Text(
-                                text = item.ultimoMensaje,
+                                text = item.ultimoMensaje.resumenUltimoMensaje(),
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 lineHeight = 18.sp
@@ -288,11 +310,43 @@ fun PartnerChatDetalleScreen(
     enviando: Boolean,
     onRecargar: () -> Unit,
     onEnviarRespuesta: (String) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    tiendaViewModel: TiendaViewModel = hiltViewModel()
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val nombreCliente = conversacion?.clienteNombre ?: "Cliente"
     val mensajes = conversacion?.mensajes ?: emptyList()
+
+    var subiendoFoto by remember { mutableStateOf(false) }
+    var fotoAmpliadaUrl by remember { mutableStateOf<String?>(null) }
+
+    val selectorFotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                subiendoFoto = true
+                val base64 = ImageUploadHelper.uriABase64Comprimido(context, uri)
+                if (base64 != null) {
+                    tiendaViewModel.subirImagen(
+                        imagenBase64 = base64,
+                        carpeta = "chats",
+                        onExito = { url ->
+                            subiendoFoto = false
+                            onEnviarRespuesta("$PREFIJO_IMG_CHAT$url")
+                        },
+                        onError = {
+                            subiendoFoto = false
+                        }
+                    )
+                } else {
+                    subiendoFoto = false
+                }
+            }
+        }
+    }
 
     LaunchedEffect(conversacion?.chatId) {
         while (true) {
@@ -310,7 +364,11 @@ fun PartnerChatDetalleScreen(
     var input by remember { mutableStateOf("") }
     val respuestasRapidas = listOf("Sí, tenemos stock", "Aceptamos Yape / Plin", "Te lo separamos 20 min")
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -367,6 +425,8 @@ fun PartnerChatDetalleScreen(
         ) {
             items(mensajes) { msg ->
                 val esDueno = msg.emisor == "PARTNER"
+                val esImagen = msg.texto.esMensajeImagen()
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = if (esDueno) Alignment.End else Alignment.Start
@@ -385,19 +445,35 @@ fun PartnerChatDetalleScreen(
                         ),
                         modifier = Modifier.fillMaxWidth(0.84f)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = msg.texto,
-                                color = if (esDueno) Color.White else MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp
-                            )
+                        Column(modifier = Modifier.padding(if (esImagen) 8.dp else 14.dp)) {
+                            if (esImagen) {
+                                val url = msg.texto.extraerUrlImagenChat()
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = "Foto enviada",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(190.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { fotoAmpliadaUrl = url }
+                                )
+                            } else {
+                                Text(
+                                    text = msg.texto,
+                                    color = if (esDueno) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp
+                                )
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = msg.hora,
                                 fontSize = 10.sp,
                                 color = if (esDueno) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.align(Alignment.End)
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .padding(horizontal = if (esImagen) 4.dp else 0.dp)
                             )
                         }
                     }
@@ -411,7 +487,7 @@ fun PartnerChatDetalleScreen(
         ) {
             items(respuestasRapidas) { chip ->
                 AssistChip(
-                    enabled = !enviando,
+                    enabled = !enviando && !subiendoFoto,
                     onClick = { onEnviarRespuesta(chip) },
                     label = { Text(chip, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 )
@@ -422,9 +498,32 @@ fun PartnerChatDetalleScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(
+                enabled = !enviando && !subiendoFoto,
+                onClick = {
+                    selectorFotoLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            ) {
+                if (subiendoFoto) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = CoralPrimario,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.AddAPhoto,
+                        contentDescription = "Enviar foto",
+                        tint = CoralPrimario
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -440,7 +539,7 @@ fun PartnerChatDetalleScreen(
                 modifier = Modifier.size(46.dp)
             ) {
                 IconButton(
-                    enabled = !enviando && input.isNotBlank(),
+                    enabled = !enviando && !subiendoFoto && input.isNotBlank(),
                     onClick = {
                         onEnviarRespuesta(input)
                         input = ""
@@ -452,6 +551,38 @@ fun PartnerChatDetalleScreen(
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+        }
+    }
+
+    if (fotoAmpliadaUrl != null) {
+        Dialog(
+            onDismissRequest = { fotoAmpliadaUrl = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.92f))
+                    .clickable { fotoAmpliadaUrl = null },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = fotoAmpliadaUrl,
+                    contentDescription = "Foto ampliada",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                )
+                IconButton(
+                    onClick = { fotoAmpliadaUrl = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 36.dp, end = 16.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White)
                 }
             }
         }

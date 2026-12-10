@@ -5,6 +5,7 @@ import com.jmore.proyecto_final_2750.data.remote.dto.GoogleAuthRequestDto
 import com.jmore.proyecto_final_2750.data.remote.dto.PartnerLoginRequestDto
 import com.jmore.proyecto_final_2750.data.remote.dto.RecuperarRequestDto
 import com.jmore.proyecto_final_2750.data.remote.dto.RestablecerRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.UploadImagenRequestDto
 import com.jmore.proyecto_final_2750.data.remote.dto.toDomain
 import com.jmore.proyecto_final_2750.data.remote.dto.toDto
 import com.jmore.proyecto_final_2750.domain.model.Tienda
@@ -28,6 +29,21 @@ class TiendaRepositoryImpl @Inject constructor(
         }
         else -> e.message ?: "Error de conexión con AWS"
     }
+
+    override suspend fun subirImagen(imagenBase64: String, carpeta: String): Result<String> {
+        return try {
+            val resp = apiTienda.subirImagen(UploadImagenRequestDto(imagenBase64, carpeta))
+            if (resp.success && !resp.url.isNullOrBlank()) {
+                Result.success(resp.url)
+            } else {
+                Result.failure(Exception(resp.message ?: "No se pudo subir la imagen"))
+            }
+        } catch (e: Exception) {
+            Result.failure(Exception(parsearError(e)))
+        }
+    }
+
+
 
     override suspend fun getTiendas(): Result<List<Tienda>> = try {
         val resp = apiTienda.getTiendas()

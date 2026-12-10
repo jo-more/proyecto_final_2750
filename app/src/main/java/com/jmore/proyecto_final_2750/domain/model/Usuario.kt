@@ -5,7 +5,7 @@ data class Usuario(
     val nombre: String = "",
     val correo: String = "",
     val telefono: String = "",
-    val rol: String = "CLIENTE", // CLIENTE o PARTNER
+    val rol: String = "CLIENTE", // CLIENTE o TIENDA
     val ruc: String = "",
     val tiendaId: String = "",
     val esInvitado: Boolean = false

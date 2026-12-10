@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -50,9 +52,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.jmore.proyecto_final_2750.domain.model.Producto
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.presentation.common.ImagenONull
 import com.jmore.proyecto_final_2750.presentation.common.LoadingScreen
+import com.jmore.proyecto_final_2750.presentation.common.SelectorFotoBox
+import com.jmore.proyecto_final_2750.presentation.viewmodel.TiendaViewModel
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import com.jmore.proyecto_final_2750.ui.theme.VerdeFondoSuave
@@ -65,7 +71,8 @@ fun PartnerMiTiendaScreen(
     isLoading: Boolean,
     onActualizarTienda: (Tienda) -> Unit,
     onGuardarProducto: (Producto) -> Unit,
-    onEliminarProducto: (String) -> Unit
+    onEliminarProducto: (String) -> Unit,
+    tiendaViewModel: TiendaViewModel = hiltViewModel()
 ) {
     if (tienda == null) {
         LoadingScreen(mensaje = "Cargando información de tu negocio...")
@@ -78,6 +85,7 @@ fun PartnerMiTiendaScreen(
     var telefono by remember(tienda.id) { mutableStateOf(tienda.telefono) }
     var modalidad by remember(tienda.id) { mutableStateOf(tienda.modalidadVentanilla) }
     var metodosPago by remember(tienda.id) { mutableStateOf(tienda.metodosPago) }
+    var fotoTiendaUrl by remember(tienda.id, tienda.fotoUrl) { mutableStateOf(tienda.fotoUrl) }
 
     val opcionesPago = listOf("Yape / Plin", "Tarjetas (POS)", "Efectivo con vuelto", "Efectivo")
 
@@ -139,7 +147,7 @@ fun PartnerMiTiendaScreen(
             }
         }
 
-        // Datos editables del local
+        // Datos editables del local + Foto de fachada
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,6 +163,23 @@ fun PartnerMiTiendaScreen(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    SelectorFotoBox(
+                        fotoUrlActual = fotoTiendaUrl,
+                        carpetaS3 = "tiendas",
+                        etiqueta = "Subir foto de tu local",
+                        alto = 150.dp,
+                        tiendaViewModel = tiendaViewModel,
+                        onUrlLista = { nuevaUrl ->
+                            fotoTiendaUrl = nuevaUrl
+                            onActualizarTienda(
+                                tienda.copy(
+                                    fotoUrl = nuevaUrl,
+                                    ultimaConfirmacion = "Actualizado recién"
+                                )
+                            )
+                        }
                     )
 
                     OutlinedTextField(
@@ -245,6 +270,7 @@ fun PartnerMiTiendaScreen(
                                     telefono = telefono.trim(),
                                     modalidadVentanilla = modalidad.trim(),
                                     metodosPago = metodosPago,
+                                    fotoUrl = fotoTiendaUrl,
                                     ultimaConfirmacion = "Actualizado recién"
                                 )
                             )
@@ -302,7 +328,7 @@ fun PartnerMiTiendaScreen(
             }
         }
 
-        // Lista de productos con control rápido de stock + editar/eliminar
+        // Lista de productos con foto + control rápido de stock + editar/eliminar
         items(tienda.productos, key = { it.id }) { prod ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -315,6 +341,16 @@ fun PartnerMiTiendaScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (prod.fotoUrl.isNotBlank()) {
+                            ImagenONull(
+                                fotoUrl = prod.fotoUrl,
+                                contentDescription = prod.nombre,
+                                modifier = Modifier.size(48.dp),
+                                esquinas = 10.dp
+                            ) {}
+                            Spacer(modifier = Modifier.width(10.dp))
+                        }
+
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = prod.nombre,
@@ -346,7 +382,6 @@ fun PartnerMiTiendaScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Control rápido de stock (- / +)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -413,6 +448,7 @@ fun PartnerMiTiendaScreen(
     if (mostrarDialogoProducto) {
         ProductoDialog(
             productoInicial = productoEnEdicion,
+            tiendaViewModel = tiendaViewModel,
             onDismiss = { mostrarDialogoProducto = false },
             onConfirm = { productoGuardado ->
                 onGuardarProducto(productoGuardado)
@@ -425,6 +461,7 @@ fun PartnerMiTiendaScreen(
 @Composable
 private fun ProductoDialog(
     productoInicial: Producto?,
+    tiendaViewModel: TiendaViewModel,
     onDismiss: () -> Unit,
     onConfirm: (Producto) -> Unit
 ) {
@@ -432,6 +469,7 @@ private fun ProductoDialog(
     var detalle by remember { mutableStateOf(productoInicial?.detalle ?: "") }
     var precioText by remember { mutableStateOf(productoInicial?.precio?.toString() ?: "") }
     var stockText by remember { mutableStateOf(productoInicial?.stock?.toString() ?: "10") }
+    var fotoUrl by remember { mutableStateOf(productoInicial?.fotoUrl ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -442,7 +480,18 @@ private fun ProductoDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                SelectorFotoBox(
+                    fotoUrlActual = fotoUrl,
+                    carpetaS3 = "productos",
+                    etiqueta = "Foto del producto (opcional)",
+                    alto = 110.dp,
+                    tiendaViewModel = tiendaViewModel,
+                    onUrlLista = { fotoUrl = it }
+                )
                 OutlinedTextField(
                     value = nombre,
                     onValueChange = { nombre = it },
@@ -485,7 +534,8 @@ private fun ProductoDialog(
                                 nombre = nombre.trim(),
                                 detalle = detalle.trim(),
                                 precio = precioText.toDoubleOrNull() ?: 0.0,
-                                stock = stockText.toIntOrNull() ?: 0
+                                stock = stockText.toIntOrNull() ?: 0,
+                                fotoUrl = fotoUrl
                             )
                         )
                     }

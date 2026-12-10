@@ -11,4 +11,5 @@ interface TiendaRepository {
     suspend fun loginPartnerConGoogle(correo: String, nombre: String): Result<Tienda?>
     suspend fun solicitarRecuperacionPartner(correo: String): Result<String>
     suspend fun restablecerPasswordPartner(correo: String, codigo: String, nuevaPassword: String): Result<String>
+    suspend fun subirImagen(imagenBase64: String, carpeta: String): Result<String>
 }

@@ -9,6 +9,8 @@ import com.jmore.proyecto_final_2750.data.remote.dto.RestablecerRequestDto
 import com.jmore.proyecto_final_2750.data.remote.dto.SingleTiendaResponseDto
 import com.jmore.proyecto_final_2750.data.remote.dto.TiendaDto
 import com.jmore.proyecto_final_2750.data.remote.dto.TiendasListResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.UploadImagenRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.UploadImagenResponseDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -40,4 +42,7 @@ interface TiendaApiService {
 
     @POST("tiendas/restablecer")
     suspend fun restablecerPasswordPartner(@Body request: RestablecerRequestDto): BasicResponseDto
+
+    @POST("tiendas/upload")
+    suspend fun subirImagen(@Body request: UploadImagenRequestDto): UploadImagenResponseDto
 }

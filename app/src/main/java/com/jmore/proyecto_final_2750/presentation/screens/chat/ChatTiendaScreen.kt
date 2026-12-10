@@ -2,8 +2,12 @@ package com.jmore.proyecto_final_2750.presentation.screens.chat
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,7 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
@@ -34,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,20 +55,34 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.jmore.proyecto_final_2750.data.local.ImageUploadHelper
 import com.jmore.proyecto_final_2750.domain.model.Conversacion
 import com.jmore.proyecto_final_2750.domain.model.Tienda
+import com.jmore.proyecto_final_2750.presentation.common.ImagenONull
+import com.jmore.proyecto_final_2750.presentation.common.PREFIJO_IMG_CHAT
+import com.jmore.proyecto_final_2750.presentation.common.esMensajeImagen
+import com.jmore.proyecto_final_2750.presentation.common.extraerUrlImagenChat
+import com.jmore.proyecto_final_2750.presentation.viewmodel.TiendaViewModel
 import com.jmore.proyecto_final_2750.ui.theme.CoralPrimario
 import com.jmore.proyecto_final_2750.ui.theme.VerdeAbierto
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun ChatTiendaScreen(
@@ -71,16 +93,46 @@ fun ChatTiendaScreen(
     onEnviarMensaje: (String) -> Unit,
     onBack: () -> Unit,
     onMarcarLeido: () -> Unit = {},
-    onOcultarChat: (() -> Unit)? = null
+    onOcultarChat: (() -> Unit)? = null,
+    tiendaViewModel: TiendaViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val nombreTienda = tienda?.nombre ?: "Local 24/7"
     val telefonoTienda = tienda?.telefono ?: "987654321"
     val mensajes = conversacion?.mensajes ?: emptyList()
-    var confirmarOcultar by remember { mutableStateOf(false) }
 
-    // Sincronización silenciosa en vivo mientras la conversación está abierta
+    var confirmarOcultar by remember { mutableStateOf(false) }
+    var subiendoFoto by remember { mutableStateOf(false) }
+    var fotoAmpliadaUrl by remember { mutableStateOf<String?>(null) }
+
+    val selectorFotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                subiendoFoto = true
+                val base64 = ImageUploadHelper.uriABase64Comprimido(context, uri)
+                if (base64 != null) {
+                    tiendaViewModel.subirImagen(
+                        imagenBase64 = base64,
+                        carpeta = "chats",
+                        onExito = { url ->
+                            subiendoFoto = false
+                            onEnviarMensaje("$PREFIJO_IMG_CHAT$url")
+                        },
+                        onError = {
+                            subiendoFoto = false
+                        }
+                    )
+                } else {
+                    subiendoFoto = false
+                }
+            }
+        }
+    }
+
     LaunchedEffect(tienda?.id) {
         while (true) {
             onRecargar()
@@ -88,14 +140,12 @@ fun ChatTiendaScreen(
         }
     }
 
-    // Marcar mensajes como leídos para el cliente
     LaunchedEffect(conversacion?.chatId, conversacion?.noLeidosCliente) {
         if ((conversacion?.noLeidosCliente ?: 0) > 0) {
             onMarcarLeido()
         }
     }
 
-    // Desplazamiento automático al mensaje más reciente
     LaunchedEffect(mensajes.size) {
         if (mensajes.isNotEmpty()) {
             listState.animateScrollToItem(mensajes.lastIndex)
@@ -111,7 +161,11 @@ fun ChatTiendaScreen(
     }
     val respuestasRapidas = listOf("¿Tienen stock?", "¿Aceptan Yape?", chipEnCamino)
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -127,18 +181,25 @@ fun ChatTiendaScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
                 }
 
-                Surface(
-                    shape = CircleShape,
-                    color = CoralPrimario.copy(alpha = 0.14f),
-                    modifier = Modifier.size(40.dp)
+                ImagenONull(
+                    fotoUrl = tienda?.fotoUrl.orEmpty(),
+                    contentDescription = nombreTienda,
+                    modifier = Modifier.size(40.dp),
+                    esquinas = 20.dp
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Storefront,
-                            contentDescription = null,
-                            tint = CoralPrimario,
-                            modifier = Modifier.size(22.dp)
-                        )
+                    Surface(
+                        shape = CircleShape,
+                        color = CoralPrimario.copy(alpha = 0.14f),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Storefront,
+                                contentDescription = null,
+                                tint = CoralPrimario,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
 
@@ -219,7 +280,7 @@ fun ChatTiendaScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Escribe abajo para consultar stock directo con la tienda.",
+                            text = "Escribe abajo o envía una foto para consultar stock directo con la tienda.",
                             fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -229,6 +290,8 @@ fun ChatTiendaScreen(
 
             items(mensajes) { msg ->
                 val esCliente = msg.emisor == "CLIENTE"
+                val esImagen = msg.texto.esMensajeImagen()
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = if (esCliente) Alignment.End else Alignment.Start
@@ -247,19 +310,35 @@ fun ChatTiendaScreen(
                         ),
                         modifier = Modifier.fillMaxWidth(0.84f)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = msg.texto,
-                                color = if (esCliente) Color.White else MaterialTheme.colorScheme.onSurface,
-                                fontSize = 13.sp,
-                                lineHeight = 19.sp
-                            )
+                        Column(modifier = Modifier.padding(if (esImagen) 8.dp else 14.dp)) {
+                            if (esImagen) {
+                                val url = msg.texto.extraerUrlImagenChat()
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = "Foto enviada",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(190.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { fotoAmpliadaUrl = url }
+                                )
+                            } else {
+                                Text(
+                                    text = msg.texto,
+                                    color = if (esCliente) Color.White else MaterialTheme.colorScheme.onSurface,
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp
+                                )
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = msg.hora,
                                 fontSize = 10.sp,
                                 color = if (esCliente) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.align(Alignment.End)
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .padding(horizontal = if (esImagen) 4.dp else 0.dp)
                             )
                         }
                     }
@@ -273,7 +352,7 @@ fun ChatTiendaScreen(
         ) {
             items(respuestasRapidas) { chip ->
                 AssistChip(
-                    enabled = !enviando,
+                    enabled = !enviando && !subiendoFoto,
                     onClick = { onEnviarMensaje(chip) },
                     label = { Text(chip, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 )
@@ -284,9 +363,32 @@ fun ChatTiendaScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconButton(
+                enabled = !enviando && !subiendoFoto,
+                onClick = {
+                    selectorFotoLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            ) {
+                if (subiendoFoto) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = CoralPrimario,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.AddAPhoto,
+                        contentDescription = "Enviar foto",
+                        tint = CoralPrimario
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
@@ -302,7 +404,7 @@ fun ChatTiendaScreen(
                 modifier = Modifier.size(46.dp)
             ) {
                 IconButton(
-                    enabled = !enviando && input.isNotBlank(),
+                    enabled = !enviando && !subiendoFoto && input.isNotBlank(),
                     onClick = {
                         onEnviarMensaje(input)
                         input = ""
@@ -314,6 +416,38 @@ fun ChatTiendaScreen(
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+        }
+    }
+
+    if (fotoAmpliadaUrl != null) {
+        Dialog(
+            onDismissRequest = { fotoAmpliadaUrl = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.92f))
+                    .clickable { fotoAmpliadaUrl = null },
+                contentAlignment = Alignment.Center
+            ) {
+                AsyncImage(
+                    model = fotoAmpliadaUrl,
+                    contentDescription = "Foto ampliada",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                )
+                IconButton(
+                    onClick = { fotoAmpliadaUrl = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 36.dp, end = 16.dp)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Cerrar", tint = Color.White)
                 }
             }
         }

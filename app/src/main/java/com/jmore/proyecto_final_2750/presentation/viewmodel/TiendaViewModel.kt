@@ -280,4 +280,23 @@ class TiendaViewModel @Inject constructor(
         _errorPartner.value = null
         _mensajeExito.value = null
     }
+    fun subirImagen(
+        imagenBase64: String,
+        carpeta: String,
+        onExito: (String) -> Unit,
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            repository.subirImagen(imagenBase64, carpeta)
+                .onSuccess { url -> onExito(url) }
+                .onFailure { err ->
+                    _errorPartner.value = err.message
+                    onError(err.message ?: "Error al subir imagen")
+                }
+            _isLoading.value = false
+        }
+    }
+
+
 }

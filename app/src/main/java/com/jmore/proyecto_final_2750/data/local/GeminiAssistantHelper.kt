@@ -1,6 +1,7 @@
 package com.jmore.proyecto_final_2750.data.local
 
 import android.util.Log
+import com.jmore.proyecto_final_2750.BuildConfig
 import com.jmore.proyecto_final_2750.domain.model.Tienda
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -17,7 +18,8 @@ data class GeminiRespuestaNocturna(
 
 object GeminiAssistantHelper {
 
-    const val GEMINI_API_KEY = "AQ.Ab8RN6JzKZb2aaLRuTG-AFAKC2jbFUXLr3PS7BdHN_ES9IhSMQ"
+    private val GEMINI_API_KEY: String
+        get() = BuildConfig.GEMINI_API_KEY
 
     private class GeminiHttpException(val code: Int, message: String) : Exception(message)
 
@@ -67,10 +69,10 @@ object GeminiAssistantHelper {
                 Mensaje del usuario: "$consultaUsuario"
                 
                 Reglas estrictas:
-                1. Responde en español natural, directo y empático (máximo 3 líneas).
-                2. Si el usuario solo saluda (ej. "hola", "buenas"), salúdalo brevemente, pregúntale qué necesita esta noche y deja "tiendaId" vacío ("").
-                3. Si pide un producto, comida o tiene una urgencia (ej. "me duele la cabeza"), prioriza tiendas con estado "Abierto ahora" o "Cierra pronto" que cubran esa necesidad y pon su "id" en "tiendaId".
-                4. Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura:
+1. Responde en español natural, directo y empático (máximo 3 líneas).
+2. Si el usuario solo saluda (ej. "hola", "buenas"), salúdalo brevemente, pregúntale qué necesita esta noche y deja "tiendaId" vacío ("").
+3. Si pide un producto, comida o tiene una urgencia (ej. "me duele la cabeza"), prioriza tiendas con estado "Abierto ahora" o "Cierra pronto" que cubran esa necesidad y pon su "id" en "tiendaId".
+4. Devuelve ÚNICAMENTE un objeto JSON válido con esta estructura:
                    {"respuesta": "tu mensaje aquí", "tiendaId": "id_de_la_tienda_o_vacio"}
             """.trimIndent()
 

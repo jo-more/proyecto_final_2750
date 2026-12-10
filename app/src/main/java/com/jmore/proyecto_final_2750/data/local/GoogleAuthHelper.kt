@@ -60,7 +60,7 @@ object GoogleAuthHelper {
         } catch (_: GetCredentialCancellationException) {
             Result.failure(Exception("Inicio con Google cancelado"))
         } catch (_: NoCredentialException) {
-            Result.failure(Exception("Agrega una cuenta de Google en los ajustes del teléfono/emulador"))
+            Result.failure(Exception("Agrega una cuenta de Google"))
         } catch (e: GoogleIdTokenParsingException) {
             Result.failure(Exception("Error al leer los datos de Google: ${e.message}"))
         } catch (e: GetCredentialException) {

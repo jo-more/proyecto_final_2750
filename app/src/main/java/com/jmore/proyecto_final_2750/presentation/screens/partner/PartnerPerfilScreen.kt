@@ -176,7 +176,7 @@ fun PartnerPerfilScreen(
             }
         }
 
-        // Preferencias del turno nocturno
+
         item {
             Text(
                 text = "PREFERENCIAS DEL TURNO NOCTURNO",
@@ -223,7 +223,7 @@ fun PartnerPerfilScreen(
             }
         }
 
-        // Acciones de salida y baja del negocio (CRUD Delete protegido)
+
         item {
             Button(
                 onClick = onCerrarSesion,
@@ -259,9 +259,9 @@ fun PartnerPerfilScreen(
     if (confirmarEliminacion) {
         AlertDialog(
             onDismissRequest = { confirmarEliminacion = false },
-            title = { Text("¿Dar de baja tu negocio?", fontWeight = FontWeight.Bold) },
+            title = { Text("¿Eliminar tu negocio?", fontWeight = FontWeight.Bold) },
             text = {
-                Text("Esta acción eliminará \"$nombreTienda\" del mapa 24/7 y de la base de datos en AWS. ¿Deseas continuar?")
+                Text("Esta acción eliminará \"$nombreTienda\" del mapa. ¿Deseas continuar?")
             },
             confirmButton = {
                 Button(

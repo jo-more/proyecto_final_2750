@@ -1,0 +1,326 @@
+﻿=== GIT LOG ===
+1eaae00 | 2026-12-08 | Josue-More | versi├│n 2.3
+48a7c64 | 2026-12-03 | Josue-More | versi├│n 2
+b3c2812 | 2026-12-03 | Josue-More | versi├│n 2
+b34d0c3 | 2026-12-01 | Josue-More | versi├│n 2
+8ec29a7 | 2026-11-20 | Josue-More | Prototipo inicial TB1 - Turno 24
+
+
+=== ARCHIVOS DEL PROYECTO ===
+app\src\main\java\com\jmore\proyecto_final_2750\MainActivity.kt
+app\src\main\java\com\jmore\proyecto_final_2750\Turno24Application.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\GeminiAssistantHelper.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\GoogleAuthHelper.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\ImageUploadHelper.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\LocationHelper.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\NavigationRouteHelper.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\local\SessionManager.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\api\AuthApiService.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\api\ChatApiService.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\api\TiendaApiService.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\dto\ApiResponseDto.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\dto\AuthDtos.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\dto\ChatDtos.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\dto\TiendaDto.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\remote\dto\TiendasDataDto.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\repository\AuthRepositoryImpl.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\repository\ChatRepositoryImpl.kt
+app\src\main\java\com\jmore\proyecto_final_2750\data\repository\TiendaRepositoryImpl.kt
+app\src\main\java\com\jmore\proyecto_final_2750\di\NetworkModule.kt
+app\src\main\java\com\jmore\proyecto_final_2750\di\NetworkQualifiers.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\model\Chat.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\model\Tienda.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\model\Usuario.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\repository\AuthRepository.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\repository\ChatRepository.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\repository\TiendaRepository.kt
+app\src\main\java\com\jmore\proyecto_final_2750\domain\usecase\TiendaUseCases.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\AppBottomBar.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\AppScaffold.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\AppTopBar.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\FotoComponents.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\LoadingScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\common\TiendaItem.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\event\UiEvent.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\event\UiEventBus.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\navigation\AppNavigation.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\navigation\BottomNavItem.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\navigation\RutasNav.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\bienvenida\BienvenidaScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\chat\ChatTiendaScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\chat\MisChatsScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\detalle\DetalleScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\formulario\FormularioScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\ia\NocturnaIaScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\inicio\InicioScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\login\LoginScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\mapa\MapaScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\partner\PartnerChatsScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\partner\PartnerDashboardScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\partner\PartnerLoginScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\partner\PartnerMiTiendaScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\partner\PartnerPerfilScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\screens\perfil\PerfilScreen.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\viewmodel\AuthViewModel.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\viewmodel\ChatViewModel.kt
+app\src\main\java\com\jmore\proyecto_final_2750\presentation\viewmodel\TiendaViewModel.kt
+app\src\main\java\com\jmore\proyecto_final_2750\ui\theme\Color.kt
+app\src\main\java\com\jmore\proyecto_final_2750\ui\theme\Theme.kt
+app\src\main\java\com\jmore\proyecto_final_2750\ui\theme\Type.kt
+
+
+=== API SERVICES Y NETWORK ===
+
+--- AuthApiService.kt ---
+package com.jmore.proyecto_final_2750.data.remote.api
+
+import com.jmore.proyecto_final_2750.data.remote.dto.AuthResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.BasicResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.GoogleAuthRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.LoginRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RecuperarRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RegistroRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RestablecerRequestDto
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+interface AuthApiService {
+    @POST("auth/login")
+    suspend fun login(@Body request: LoginRequestDto): AuthResponseDto
+
+    @POST("auth/registro")
+    suspend fun registrar(@Body request: RegistroRequestDto): AuthResponseDto
+
+    @POST("usuarios/google")
+    suspend fun loginConGoogle(@Body request: GoogleAuthRequestDto): AuthResponseDto
+
+    @POST("usuarios/recuperar")
+    suspend fun solicitarRecuperacion(@Body request: RecuperarRequestDto): BasicResponseDto
+
+    @POST("usuarios/restablecer")
+    suspend fun restablecerPassword(@Body request: RestablecerRequestDto): BasicResponseDto
+}
+
+--- ChatApiService.kt ---
+package com.jmore.proyecto_final_2750.data.remote.api
+
+import com.jmore.proyecto_final_2750.data.remote.dto.AccionChatRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.ApiResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.BasicResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.ChatsListDataDto
+import com.jmore.proyecto_final_2750.data.remote.dto.EnviarMensajeRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.SingleChatResponseDto
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface ChatApiService {
+    @GET("chats")
+    suspend fun getChats(@Query("rol") rol: String? = null): ApiResponseDto<ChatsListDataDto>
+
+    @GET("chats/{chatId}")
+    suspend fun getChatById(
+        @Path("chatId") chatId: String,
+        @Query("rol") rol: String? = null
+    ): SingleChatResponseDto
+
+    @POST("chats/mensaje")
+    suspend fun enviarMensaje(@Body request: EnviarMensajeRequestDto): SingleChatResponseDto
+
+    @POST("chats/ocultar")
+    suspend fun ocultarChat(@Body request: AccionChatRequestDto): BasicResponseDto
+
+    @POST("chats/leido")
+    suspend fun marcarLeido(@Body request: AccionChatRequestDto): BasicResponseDto
+}
+
+--- TiendaApiService.kt ---
+package com.jmore.proyecto_final_2750.data.remote.api
+
+import com.jmore.proyecto_final_2750.data.remote.dto.BasicResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.GoogleAuthRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.PartnerGoogleResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.PartnerLoginRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RecuperarRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.RestablecerRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.SingleTiendaResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.TiendaDto
+import com.jmore.proyecto_final_2750.data.remote.dto.TiendasListResponseDto
+import com.jmore.proyecto_final_2750.data.remote.dto.UploadImagenRequestDto
+import com.jmore.proyecto_final_2750.data.remote.dto.UploadImagenResponseDto
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface TiendaApiService {
+    @GET("tiendas")
+    suspend fun getTiendas(): TiendasListResponseDto
+
+    @POST("tiendas")
+    suspend fun registrarTienda(@Body tienda: TiendaDto): SingleTiendaResponseDto
+
+    @PUT("tiendas/{id}")
+    suspend fun actualizarTienda(@Path("id") id: String, @Body tienda: TiendaDto): SingleTiendaResponseDto
+
+    @DELETE("tiendas/{id}")
+    suspend fun eliminarTienda(@Path("id") id: String): BasicResponseDto
+
+    @POST("tiendas/login")
+    suspend fun loginPartner(@Body request: PartnerLoginRequestDto): SingleTiendaResponseDto
+
+    @POST("tiendas/google")
+    suspend fun loginPartnerConGoogle(@Body request: GoogleAuthRequestDto): PartnerGoogleResponseDto
+
+    @POST("tiendas/recuperar")
+    suspend fun solicitarRecuperacionPartner(@Body request: RecuperarRequestDto): BasicResponseDto
+
+    @POST("tiendas/restablecer")
+    suspend fun restablecerPasswordPartner(@Body request: RestablecerRequestDto): BasicResponseDto
+
+    @POST("tiendas/upload")
+    suspend fun subirImagen(@Body request: UploadImagenRequestDto): UploadImagenResponseDto
+}
+
+--- ApiResponseDto.kt ---
+package com.jmore.proyecto_final_2750.data.remote.dto
+
+data class ApiResponseDto<T>(
+    val success: Boolean,
+    val data: T,
+    val timestamp: String?
+)
+
+--- NetworkModule.kt ---
+package com.jmore.proyecto_final_2750.di
+
+import com.jmore.proyecto_final_2750.data.remote.api.AuthApiService
+import com.jmore.proyecto_final_2750.data.remote.api.ChatApiService
+import com.jmore.proyecto_final_2750.data.remote.api.TiendaApiService
+import com.jmore.proyecto_final_2750.data.repository.AuthRepositoryImpl
+import com.jmore.proyecto_final_2750.data.repository.ChatRepositoryImpl
+import com.jmore.proyecto_final_2750.data.repository.TiendaRepositoryImpl
+import com.jmore.proyecto_final_2750.domain.repository.AuthRepository
+import com.jmore.proyecto_final_2750.domain.repository.ChatRepository
+import com.jmore.proyecto_final_2750.domain.repository.TiendaRepository
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+
+    private const val TIENDAS_BASE_URL = "https://l8uilb7v2c.execute-api.us-east-1.amazonaws.com/"
+    private const val AUTH_BASE_URL = "https://k7b6su0uzl.execute-api.us-east-1.amazonaws.com/"
+
+    private const val CHATS_BASE_URL = "https://t53h6jh7j4.execute-api.us-east-1.amazonaws.com/"
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor(HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            })
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @TiendasRetrofit
+    fun provideTiendasRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(TIENDAS_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @AuthRetrofit
+    fun provideAuthRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(AUTH_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTiendaApiService(@TiendasRetrofit retrofit: Retrofit): TiendaApiService {
+        return retrofit.create(TiendaApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTiendaRepository(tiendaApi: TiendaApiService): TiendaRepository {
+        return TiendaRepositoryImpl(apiTienda = tiendaApi)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthApiService(@AuthRetrofit retrofit: Retrofit): AuthApiService {
+        return retrofit.create(AuthApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthRepository(authApi: AuthApiService): AuthRepository {
+        return AuthRepositoryImpl(api = authApi)
+    }
+
+
+    @Provides
+    @Singleton
+    @ChatsRetrofit
+    fun provideChatsRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(CHATS_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideChatApiService(@ChatsRetrofit retrofit: Retrofit): ChatApiService {
+        return retrofit.create(ChatApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideChatRepository(chatApi: ChatApiService): ChatRepository {
+        return ChatRepositoryImpl(api = chatApi)
+    }
+
+
+}
+
+--- NetworkQualifiers.kt ---
+package com.jmore.proyecto_final_2750.di
+
+import javax.inject.Qualifier
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class TiendasRetrofit
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AuthRetrofit
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class ChatsRetrofit

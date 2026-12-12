@@ -68,7 +68,7 @@ fun BienvenidaScreen(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "SERVICIO SIEMPRE ACTIVO",
+                text = "BIENVENIDO A TU RUTA SEGURA",
                 color = VerdeAbierto,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -256,7 +256,7 @@ fun BienvenidaScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Tengo un negocio 24/7\n(Partner)",
+                            text = "Tengo un negocio 24/7\n(Tienda)",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface

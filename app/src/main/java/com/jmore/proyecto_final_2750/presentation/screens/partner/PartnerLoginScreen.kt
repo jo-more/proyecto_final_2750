@@ -158,7 +158,7 @@ fun PartnerLoginScreen(
                     border = BorderStroke(1.dp, VerdeAbierto.copy(alpha = 0.4f))
                 ) {
                     Text(
-                        text = "PORTAL PARTNER • NEGOCIOS 24H",
+                        text = " NEGOCIOS LAS 24H",
                         color = VerdeAbierto,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -185,7 +185,7 @@ fun PartnerLoginScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = if (esRegistro) "Afilia tu local a Turno 24" else "Panel de Comerciante",
+            text = if (esRegistro) "Afilia tu local a Turno 24" else "Portal de Comerciante",
             color = MaterialTheme.colorScheme.onBackground,
             fontSize = 24.sp,
             fontWeight = FontWeight.ExtraBold

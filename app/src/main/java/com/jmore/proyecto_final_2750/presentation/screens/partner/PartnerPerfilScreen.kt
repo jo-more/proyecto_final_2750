@@ -250,7 +250,7 @@ fun PartnerPerfilScreen(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, tint = colorRojo, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Dar de baja mi negocio en AWS", color = colorRojo, fontWeight = FontWeight.SemiBold)
+                    Text("Dar de baja mi negocio", color = colorRojo, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
